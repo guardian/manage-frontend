@@ -398,6 +398,28 @@ describe('self-serve cancellation product config', () => {
 		expect(
 			PRODUCT_TYPES.tierthree.cancellation?.usesSelfServeCancellationFlow,
 		).toBeUndefined();
+		expect(
+			PRODUCT_TYPES.digipack.cancellation?.usesSelfServeCancellationFlow,
+		).toBeUndefined();
 		expect(PRODUCT_TYPES.newspaper.cancellation).toBeUndefined();
+	});
+
+	it('uses the immediate all-access confirm copy', () => {
+		const allAccess = product('Supporter Plus');
+		const confirmCopy = getConfirmCopy(allAccess, 'soft');
+
+		expect(confirmCopy).toBe(getConfirmCopy(allAccess, 'hard'));
+		expect(confirmCopy.subscriptionEndsImmediately).toBe(
+			'This is immediate and you will not be charged again.',
+		);
+		expect(confirmCopy.detailParagraphs().join(' ')).toContain(
+			"If you've cancelled within the first 14 days, we'll send you a full refund.",
+		);
+		expect(confirmCopy.confirmCancellationBody).toContain(
+			'all-access digital subscription',
+		);
+		expect(confirmCopy.detailParagraphs().join(' ')).not.toContain(
+			'newspaper deliveries',
+		);
 	});
 });

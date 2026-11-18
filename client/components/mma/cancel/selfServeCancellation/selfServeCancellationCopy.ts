@@ -715,10 +715,34 @@ export const getAlternativesCopy = (
 	};
 };
 
+const allAccessConfirmCopy: SelfServeCancellationConfirmCopy = {
+	previous: 'Previous',
+	title: () => goodbyeTitle,
+	supportParagraph: hardSupportParagraph,
+	confirmCancellationBody: immediateCancellation(
+		'all-access digital subscription',
+	),
+	subscriptionEndsOn: () =>
+		'This is immediate and you will not be charged again.',
+	subscriptionEndsImmediately:
+		'This is immediate and you will not be charged again.',
+	detailParagraphs: () => [
+		"If you've cancelled within the first 14 days, we'll send you a full refund.",
+	],
+	confirmCta: 'Confirm cancellation',
+};
+
+export const isAllAccessDigitalCopy = (
+	productDetail?: ProductDetail | null,
+): boolean => productDetail?.mmaProductKey === 'Supporter Plus';
+
 export const getConfirmCopy = (
 	productDetail: ProductDetail | undefined,
 	variant: SelfServeCancellationReviewVariant,
 ): SelfServeCancellationConfirmCopy => {
+	if (isAllAccessDigitalCopy(productDetail)) {
+		return allAccessConfirmCopy;
+	}
 	const family = productDetail
 		? getSelfServeCancellationCopyFamily(productDetail)
 		: 'guardianWeekly';

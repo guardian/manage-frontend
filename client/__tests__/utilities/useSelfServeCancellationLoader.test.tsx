@@ -51,6 +51,31 @@ const waitForTiming = async () => {
 };
 
 describe('useSelfServeCancellationLoader', () => {
+	it('sets an immediate cancellation for all-access digital without requesting a cancellation date', async () => {
+		(cancellationDateFetcher as jest.Mock).mockClear();
+		const allAccess = {
+			productType: 'supporterplus',
+			allProductsProductTypeFilterString: 'SupporterPlus',
+		} as unknown as ProductType;
+
+		renderHook(() =>
+			useSelfServeCancellationLoader({
+				productType: allAccess,
+				routerProductDetail: productDetail('A-S0009'),
+			}),
+		);
+
+		await waitFor(() => {
+			expect(
+				useSelfServeCancellationStore.getState().cancellationMode,
+			).toBe('hard');
+		});
+		expect(
+			useSelfServeCancellationStore.getState().cancellationEffectiveDate,
+		).toBe('now');
+		expect(cancellationDateFetcher).not.toHaveBeenCalled();
+	});
+
 	it('hydrates the store from routerProductDetail and resets the journey on first entry', async () => {
 		const { setSelectedReasonId } =
 			useSelfServeCancellationStore.getState();

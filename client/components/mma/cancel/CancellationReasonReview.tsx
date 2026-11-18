@@ -74,6 +74,7 @@ import { CaseUpdateAsyncLoader, getUpdateCasePromise } from './caseUpdate';
 import { ContributionsCancellationFlowFinancialSaveAttempt } from './contributions/ContributionsCancellationFlowFinancialSaveAttempt';
 import { SelfServeCancellationAlternatives } from './selfServeCancellation/selfServeCancellationAlternatives';
 import { getProgressCopy } from './selfServeCancellation/selfServeCancellationCopy';
+import { SelfServeCancellationDiscountOffer } from './selfServeCancellation/selfServeCancellationDiscountOffer';
 import { isSelfServeCancellationJourneyEnabled } from './selfServeCancellation/selfServeCancellationFeature';
 
 const getPatchUpdateCaseFunc =
@@ -884,10 +885,14 @@ const ValidatedCancellationReasonReview = ({
 						/>
 					)
 				) : isSelfServeCancellation ? (
-					<SelfServeCancellationAlternatives
-						productType={productType}
-						isTestUser={productDetail.isTestUser}
-					/>
+					productType.productType === 'supporterplus' ? (
+						<SelfServeCancellationDiscountOffer />
+					) : (
+						<SelfServeCancellationAlternatives
+							productType={productType}
+							isTestUser={productDetail.isTestUser}
+						/>
+					)
 				) : (
 					<>
 						<Heading

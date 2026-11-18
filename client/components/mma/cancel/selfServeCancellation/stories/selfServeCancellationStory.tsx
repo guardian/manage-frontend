@@ -8,6 +8,7 @@ import { ExecuteCancellation } from '@/client/components/mma/cancel/stages/Execu
 import { toMembersDataApiResponse } from '@/client/fixtures/mdapiResponse';
 import { useAccountStore } from '@/client/stores/AccountStore';
 import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancellationStore';
+import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
 import { featureSwitches } from '@/shared/featureSwitches';
 import type { ProductDetail } from '@/shared/productResponse';
 import { PRODUCT_TYPES, type ProductType } from '@/shared/productTypes';
@@ -134,6 +135,29 @@ export const pauseStory = (
 			),
 			http.get('/api/delivery-records/**', () =>
 				HttpResponse.json({ results: [] }),
+			),
+		],
+		...containerParameters(product),
+	},
+});
+
+export const discountOfferStory = (
+	product: SelfServeCancellationStoryProduct,
+	preview: DiscountPreviewResponse,
+	name = 'Discount offer',
+): StoryObj<typeof CancellationReasonReview> => ({
+	name,
+	render: () => {
+		seedReader(product.productDetail);
+		seedJourney(false);
+		return <CancellationReasonReview />;
+	},
+	parameters: {
+		msw: [
+			dateHandler('hard'),
+			http.post('/api/case', () => HttpResponse.json({ id: 'caseId' })),
+			http.post('/api/discounts/preview-discount', () =>
+				HttpResponse.json(preview),
 			),
 		],
 		...containerParameters(product),

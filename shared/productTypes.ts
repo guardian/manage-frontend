@@ -871,6 +871,7 @@ export const PRODUCT_TYPES: Record<ProductTypeKeys, ProductType> = {
 			alternateSupportButtonUrlSuffix: () => undefined,
 			swapFeedbackAndContactUs: true,
 			shouldHideThrasher: true,
+			usesSelfServeCancellationFlow: true,
 		},
 	},
 	guardianpatron: {

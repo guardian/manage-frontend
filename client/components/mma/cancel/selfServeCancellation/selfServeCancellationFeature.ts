@@ -17,6 +17,9 @@ export const isGatedSelfServeCancellationProduct = (
 const isGuardianWeekly = (productType: ProductType): boolean =>
 	productType.urlPart === 'guardianweekly';
 
+export const isAllAccessDigitalProduct = (productType: ProductType): boolean =>
+	productType.productType === 'supporterplus';
+
 export const isUnitedKingdomReader = (
 	productDetail?: ProductDetail | null,
 ): boolean => {
@@ -62,13 +65,21 @@ export const isSelfServeCancellationJourneyEnabled = (
 // Members-data-api still returns selfServiceCancellation.isAllowed false for
 // these newspaper products. The self-serve journey is their cancellation path, so
 // that flag does not decide whether they can continue. UK Guardian Weekly keeps
-// following it until the feature param is present.
+// following it until the feature param is present. All-access digital only
+// bypasses it while its self-serve journey is on, so the existing funnel is
+// unchanged when the feature param is absent.
 export const cancelsWithoutSelfServeFlag = (
 	productType: ProductType,
 	productDetail?: ProductDetail | null,
-): boolean =>
-	!!productType.cancellation?.usesSelfServeCancellationFlow &&
-	!guardianWeeklyUkNeedsFlag(productType, productDetail);
+): boolean => {
+	if (!productType.cancellation?.usesSelfServeCancellationFlow) {
+		return false;
+	}
+	if (isAllAccessDigitalProduct(productType)) {
+		return featureSwitches.selfServeCancellation;
+	}
+	return !guardianWeeklyUkNeedsFlag(productType, productDetail);
+};
 
 // True when account overview and manage your account should offer cancellation.
 // Gated products stay on Contact us until the feature param is present.

@@ -5,6 +5,7 @@ import { PRODUCT_TYPES } from '@/shared/productTypes';
 import { CANCELLATION_REASONS } from '../../cancellationReasonsCatalogue';
 import {
 	cancelsWithoutSelfServeFlag,
+	isAllAccessDigitalProduct,
 	isCancellationEntryOpen,
 	isSelfServeCancellationJourneyEnabled,
 } from '../selfServeCancellationFeature';
@@ -164,6 +165,48 @@ describe('self-serve cancellation feature flag', () => {
 			false,
 		);
 		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.digipack)).toBe(false);
+		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.supporterplus)).toBe(
+			false,
+		);
+	});
+
+	it('opens all-access digital self-serve only while the feature param is on', () => {
+		featureSwitches.selfServeCancellation = false;
+		expect(isAllAccessDigitalProduct(PRODUCT_TYPES.supporterplus)).toBe(
+			true,
+		);
+		expect(isCancellationEntryOpen(PRODUCT_TYPES.supporterplus)).toBe(true);
+		expect(
+			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.supporterplus),
+		).toBe(false);
+		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.supporterplus)).toBe(
+			false,
+		);
+
+		featureSwitches.selfServeCancellation = true;
+		expect(
+			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.supporterplus),
+		).toBe(true);
+		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.supporterplus)).toBe(
+			true,
+		);
+		expect(
+			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.digipack),
+		).toBe(false);
+		expect(
+			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.tierthree),
+		).toBe(false);
+		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.digipack)).toBe(false);
+		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.tierthree)).toBe(
+			false,
+		);
+		expect(
+			PRODUCT_TYPES.supporterplus.cancellation
+				?.usesSelfServeCancellationFlow,
+		).toBe(true);
+		expect(
+			PRODUCT_TYPES.digipack.cancellation?.usesSelfServeCancellationFlow,
+		).toBeUndefined();
 	});
 
 	it('does not gate products outside the self-serve rollout', () => {
