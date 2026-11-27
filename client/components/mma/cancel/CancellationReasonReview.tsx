@@ -73,6 +73,7 @@ import {
 import { CaseUpdateAsyncLoader, getUpdateCasePromise } from './caseUpdate';
 import { ContributionsCancellationFlowFinancialSaveAttempt } from './contributions/ContributionsCancellationFlowFinancialSaveAttempt';
 import { SelfServeCancellationAlternatives } from './selfServeCancellation/selfServeCancellationAlternatives';
+import { SelfServeCancellationContributionSave } from './selfServeCancellation/selfServeCancellationContributionSave';
 import { getProgressCopy } from './selfServeCancellation/selfServeCancellationCopy';
 import { SelfServeCancellationDiscountOffer } from './selfServeCancellation/selfServeCancellationDiscountOffer';
 import { isSelfServeCancellationJourneyEnabled } from './selfServeCancellation/selfServeCancellationFeature';
@@ -843,6 +844,21 @@ const ValidatedCancellationReasonReview = ({
 		(featureSwitches.contributionCancellationPause &&
 			productType.productType === 'contributions');
 
+	const selfServeCancellationStep = () => {
+		if (productType.productType === 'supporterplus') {
+			return <SelfServeCancellationDiscountOffer />;
+		}
+		if (productType.productType === 'contributions') {
+			return <SelfServeCancellationContributionSave />;
+		}
+		return (
+			<SelfServeCancellationAlternatives
+				productType={productType}
+				isTestUser={productDetail.isTestUser}
+			/>
+		);
+	};
+
 	return (
 		<>
 			{!isSelfServeCancellation && (
@@ -885,14 +901,7 @@ const ValidatedCancellationReasonReview = ({
 						/>
 					)
 				) : isSelfServeCancellation ? (
-					productType.productType === 'supporterplus' ? (
-						<SelfServeCancellationDiscountOffer />
-					) : (
-						<SelfServeCancellationAlternatives
-							productType={productType}
-							isTestUser={productDetail.isTestUser}
-						/>
-					)
+					selfServeCancellationStep()
 				) : (
 					<>
 						<Heading

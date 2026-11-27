@@ -404,6 +404,23 @@ describe('self-serve cancellation product config', () => {
 		expect(PRODUCT_TYPES.newspaper.cancellation).toBeUndefined();
 	});
 
+	it('uses the immediate recurring contribution confirm copy', () => {
+		const contribution = product('Contributor');
+		const confirmCopy = getConfirmCopy(contribution, 'soft');
+
+		expect(confirmCopy).toBe(getConfirmCopy(contribution, 'hard'));
+		expect(confirmCopy.subscriptionEndsImmediately).toBe(
+			'This is immediate and you will not be charged again.',
+		);
+		expect(confirmCopy.confirmCancellationBody()).toContain(
+			'recurring contribution',
+		);
+		expect(confirmCopy.detailParagraphs()).toEqual([]);
+		expect(confirmCopy.detailParagraphs().join(' ')).not.toContain(
+			'14 days',
+		);
+	});
+
 	it('uses the immediate all-access confirm copy', () => {
 		const allAccess = product('Supporter Plus');
 		const confirmCopy = getConfirmCopy(allAccess, 'soft');
@@ -415,7 +432,7 @@ describe('self-serve cancellation product config', () => {
 		expect(confirmCopy.detailParagraphs().join(' ')).toContain(
 			"If you've cancelled within the first 14 days, we'll send you a full refund.",
 		);
-		expect(confirmCopy.confirmCancellationBody).toContain(
+		expect(confirmCopy.confirmCancellationBody()).toContain(
 			'all-access digital subscription',
 		);
 		expect(confirmCopy.detailParagraphs().join(' ')).not.toContain(

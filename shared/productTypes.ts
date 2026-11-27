@@ -568,6 +568,7 @@ export const PRODUCT_TYPES: Record<ProductTypeKeys, ProductType> = {
 			swapFeedbackAndContactUs: true,
 			shouldHideThrasher: true,
 			shouldShowReminder: true,
+			usesSelfServeCancellationFlow: true,
 		},
 	},
 	// FIXME: DEPRECATED: once Braze templates have been updated to use voucher/homedelivery, then replace with redirect to /subscriptions for anything with 'paper' in the URL

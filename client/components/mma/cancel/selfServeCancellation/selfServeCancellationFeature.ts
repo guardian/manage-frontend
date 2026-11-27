@@ -20,6 +20,22 @@ const isGuardianWeekly = (productType: ProductType): boolean =>
 export const isAllAccessDigitalProduct = (productType: ProductType): boolean =>
 	productType.productType === 'supporterplus';
 
+export const isRecurringContributionProduct = (
+	productType: ProductType,
+): boolean => productType.productType === 'contributions';
+
+// These products already cancel online. The feature param chooses the journey.
+// Their members-data-api flag still applies until that param is on.
+export const selfServeCancellationKeepsMembersDataFlag = (
+	productType: ProductType,
+): boolean =>
+	isAllAccessDigitalProduct(productType) ||
+	isRecurringContributionProduct(productType);
+
+export const usesImmediateSelfServeCancellation = (
+	productType: ProductType,
+): boolean => selfServeCancellationKeepsMembersDataFlag(productType);
+
 export const isUnitedKingdomReader = (
 	productDetail?: ProductDetail | null,
 ): boolean => {
@@ -65,9 +81,9 @@ export const isSelfServeCancellationJourneyEnabled = (
 // Members-data-api still returns selfServiceCancellation.isAllowed false for
 // these newspaper products. The self-serve journey is their cancellation path, so
 // that flag does not decide whether they can continue. UK Guardian Weekly keeps
-// following it until the feature param is present. All-access digital only
-// bypasses it while its self-serve journey is on, so the existing funnel is
-// unchanged when the feature param is absent.
+// following it until the feature param is present. All-access digital and
+// recurring contributions only bypass it while their self-serve journey is on,
+// so the existing funnel is unchanged when the feature param is absent.
 export const cancelsWithoutSelfServeFlag = (
 	productType: ProductType,
 	productDetail?: ProductDetail | null,
@@ -75,7 +91,7 @@ export const cancelsWithoutSelfServeFlag = (
 	if (!productType.cancellation?.usesSelfServeCancellationFlow) {
 		return false;
 	}
-	if (isAllAccessDigitalProduct(productType)) {
+	if (selfServeCancellationKeepsMembersDataFlag(productType)) {
 		return featureSwitches.selfServeCancellation;
 	}
 	return !guardianWeeklyUkNeedsFlag(productType, productDetail);

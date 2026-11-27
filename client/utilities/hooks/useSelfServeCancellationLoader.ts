@@ -8,7 +8,7 @@ import { isProduct } from '../../../shared/productResponse';
 import type { ProductType } from '../../../shared/productTypes';
 import type { CancellationDateResponse } from '../../components/mma/cancel/cancellationDateResponse';
 import { cancellationDateFetcher } from '../../components/mma/cancel/cancellationDateResponse';
-import { isAllAccessDigitalProduct } from '../../components/mma/cancel/selfServeCancellation/selfServeCancellationFeature';
+import { usesImmediateSelfServeCancellation } from '../../components/mma/cancel/selfServeCancellation/selfServeCancellationFeature';
 import { cancellationModeFromEffectiveDate } from '../../components/mma/cancel/selfServeCancellation/selfServeCancellationTiming';
 import { JsonResponseHandler } from '../../components/mma/shared/asyncComponents/DefaultApiResponseHandler';
 import { useAccountStore } from '../../stores/AccountStore';
@@ -135,7 +135,7 @@ export const useSelfServeCancellationLoader = ({
 				setProductDetail(routerProductDetail);
 				resetJourneyState();
 				hydratedSubscriptionId.current = routeSubscriptionId;
-				if (isAllAccessDigitalProduct(productType)) {
+				if (usesImmediateSelfServeCancellation(productType)) {
 					setImmediateCancellationTiming();
 				} else {
 					loadTiming(routeSubscriptionId);
@@ -180,7 +180,7 @@ export const useSelfServeCancellationLoader = ({
 				resetJourneyState();
 				hydratedSubscriptionId.current =
 					activeProducts[0].subscription.subscriptionId;
-				if (isAllAccessDigitalProduct(productType)) {
+				if (usesImmediateSelfServeCancellation(productType)) {
 					setImmediateCancellationTiming();
 					setState({
 						isLoading: false,
@@ -242,7 +242,7 @@ export const useSelfServeCancellationLoader = ({
 
 	const subscriptionId = productDetail?.subscription.subscriptionId;
 	const retryTiming = () => {
-		if (isAllAccessDigitalProduct(productType)) {
+		if (usesImmediateSelfServeCancellation(productType)) {
 			setImmediateCancellationTiming();
 			return;
 		}

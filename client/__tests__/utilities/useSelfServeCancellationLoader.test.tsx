@@ -76,6 +76,31 @@ describe('useSelfServeCancellationLoader', () => {
 		expect(cancellationDateFetcher).not.toHaveBeenCalled();
 	});
 
+	it('sets an immediate cancellation for a recurring contribution without requesting a cancellation date', async () => {
+		(cancellationDateFetcher as jest.Mock).mockClear();
+		const contribution = {
+			productType: 'contributions',
+			allProductsProductTypeFilterString: 'Contribution',
+		} as unknown as ProductType;
+
+		renderHook(() =>
+			useSelfServeCancellationLoader({
+				productType: contribution,
+				routerProductDetail: productDetail('A-S00303370'),
+			}),
+		);
+
+		await waitFor(() => {
+			expect(
+				useSelfServeCancellationStore.getState().cancellationMode,
+			).toBe('hard');
+		});
+		expect(
+			useSelfServeCancellationStore.getState().cancellationEffectiveDate,
+		).toBe('now');
+		expect(cancellationDateFetcher).not.toHaveBeenCalled();
+	});
+
 	it('hydrates the store from routerProductDetail and resets the journey on first entry', async () => {
 		const { setSelectedReasonId } =
 			useSelfServeCancellationStore.getState();

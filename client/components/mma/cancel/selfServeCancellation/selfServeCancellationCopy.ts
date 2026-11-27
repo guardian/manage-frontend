@@ -1,6 +1,7 @@
 import { getNextPaymentDetails } from '@/client/components/mma/shared/NextPaymentDetails';
 import {
 	getMainPlan,
+	isPaidSubscriptionPlan,
 	type ProductDetail,
 	type ProductTier,
 } from '@/shared/productResponse';
@@ -719,9 +720,8 @@ const allAccessConfirmCopy: SelfServeCancellationConfirmCopy = {
 	previous: 'Previous',
 	title: () => goodbyeTitle,
 	supportParagraph: hardSupportParagraph,
-	confirmCancellationBody: immediateCancellation(
-		'all-access digital subscription',
-	),
+	confirmCancellationBody: () =>
+		immediateCancellation('all-access digital subscription'),
 	subscriptionEndsOn: () =>
 		'This is immediate and you will not be charged again.',
 	subscriptionEndsImmediately:
@@ -732,9 +732,27 @@ const allAccessConfirmCopy: SelfServeCancellationConfirmCopy = {
 	confirmCta: 'Confirm cancellation',
 };
 
+const contributionConfirmCopy: SelfServeCancellationConfirmCopy = {
+	previous: 'Previous',
+	title: () => goodbyeTitle,
+	supportParagraph: hardSupportParagraph,
+	confirmCancellationBody: () =>
+		immediateCancellation('recurring contribution'),
+	subscriptionEndsOn: () =>
+		'This is immediate and you will not be charged again.',
+	subscriptionEndsImmediately:
+		'This is immediate and you will not be charged again.',
+	detailParagraphs: () => [],
+	confirmCta: 'Confirm cancellation',
+};
+
 export const isAllAccessDigitalCopy = (
 	productDetail?: ProductDetail | null,
 ): boolean => productDetail?.mmaProductKey === 'Supporter Plus';
+
+export const isRecurringContributionCopy = (
+	productDetail?: ProductDetail | null,
+): boolean => productDetail?.mmaProductKey === 'Contributor';
 
 export const getConfirmCopy = (
 	productDetail: ProductDetail | undefined,
@@ -742,6 +760,9 @@ export const getConfirmCopy = (
 ): SelfServeCancellationConfirmCopy => {
 	if (isAllAccessDigitalCopy(productDetail)) {
 		return allAccessConfirmCopy;
+	}
+	if (isRecurringContributionCopy(productDetail)) {
+		return contributionConfirmCopy;
 	}
 	const family = productDetail
 		? getSelfServeCancellationCopyFamily(productDetail)
@@ -763,10 +784,24 @@ export const getConfirmCopy = (
 	};
 };
 
+const contributionSuccessHeading = (productDetail: ProductDetail): string => {
+	const mainPlan = getMainPlan(productDetail.subscription);
+	const period = isPaidSubscriptionPlan(mainPlan)
+		? `${mainPlan.billingPeriod}ly `
+		: '';
+	return `Your ${period}support has been cancelled.`;
+};
+
 export const getSuccessCopy = (
 	productDetail?: ProductDetail | null,
 	mode?: SelfServeCancellationMode,
 ): SelfServeCancellationSuccessCopy => {
+	if (productDetail && isRecurringContributionCopy(productDetail)) {
+		return {
+			...successCopy,
+			heading: contributionSuccessHeading(productDetail),
+		};
+	}
 	const family = productDetail
 		? getSelfServeCancellationCopyFamily(productDetail)
 		: 'guardianWeekly';

@@ -181,7 +181,8 @@ export const SelfServeCancellationReasonPicker = () => {
 	const productDetail = cancellationContext.productDetail;
 	const productType = cancellationContext.productType;
 	const reasons =
-		productType.productType === 'supporterplus' &&
+		(productType.productType === 'supporterplus' ||
+			productType.productType === 'contributions') &&
 		productType.cancellation.reasons
 			? productType.cancellation.reasons
 			: CANCELLATION_REASONS.printProducts;
