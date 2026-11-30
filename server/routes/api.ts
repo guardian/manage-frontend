@@ -3,6 +3,7 @@ import { Router } from 'express';
 import type { MembersDataApiResponse } from '@/shared/productResponse';
 import { isProduct, MDA_TEST_USER_HEADER } from '@/shared/productResponse';
 import {
+	cancellationAPI,
 	cancellationSfCasesAPI,
 	deliveryRecordsAPI,
 	discountAPI,
@@ -143,6 +144,26 @@ router.post(
 	productMoveAPI(
 		'supporter-plus-cancel/:subscriptionName',
 		'CANCEL_SUPPORTER_PLUS',
+		['subscriptionName'],
+	),
+);
+
+router.post(
+	'/subscriptions/:subscriptionName/preview-cancellation',
+	withOktaServerSideValidation,
+	cancellationAPI(
+		'subscriptions/:subscriptionName/preview-cancellation',
+		'CANCELLATION_PREVIEW',
+		['subscriptionName'],
+	),
+);
+
+router.post(
+	'/subscriptions/:subscriptionName/cancel',
+	withOktaServerSideValidation,
+	cancellationAPI(
+		'subscriptions/:subscriptionName/cancel',
+		'CANCELLATION_EXECUTE',
 		['subscriptionName'],
 	),
 );

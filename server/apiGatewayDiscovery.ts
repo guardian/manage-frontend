@@ -17,6 +17,7 @@ import { log } from './log';
 import { OAuthAccessTokenCookieName } from './oauthConfig';
 
 type ApiName =
+	| 'cancellation-api'
 	| 'cancellation-sf-cases-api'
 	| 'delivery-records-api'
 	| 'holiday-stop-api'
@@ -203,6 +204,9 @@ const getApiGateway = (
 
 const discountAPIGateway = getApiGateway('support', 'discount-api');
 export const discountAPI = discountAPIGateway.authorisedExpressCallback;
+
+const cancellationAPIGateway = getApiGateway('support', 'cancellation-api');
+export const cancellationAPI = cancellationAPIGateway.authorisedExpressCallback;
 
 const userSubscriptionsAPIGateway = getApiGateway(
 	'support',

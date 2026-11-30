@@ -11,6 +11,7 @@ import {
 	Spinner,
 	SvgArrowRightStraight,
 } from '@guardian/source/react-components';
+import * as Sentry from '@sentry/browser';
 import type { ChangeEvent, FC } from 'react';
 import { useContext, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -643,6 +644,41 @@ const ValidatedCancellationReasonReview = ({
 			pageTitleContext.setPageTitle('Manage subscription');
 		}
 	}, [isPrintProductType, pageTitleContext]);
+
+	const isContribution = productType.productType === 'contributions';
+	const subscriptionId = productDetail.subscription.subscriptionId;
+	const isTestUser = productDetail.isTestUser;
+
+	useEffect(() => {
+		if (!isContribution) {
+			return;
+		}
+		// The preview result isn't used by the journey yet, so a failure is
+		// reported but never blocks the user from continuing to cancel.
+		(async () => {
+			try {
+				const response = await fetchWithDefaultParameters(
+					`/api/subscriptions/${subscriptionId}/preview-cancellation`,
+					{
+						method: 'POST',
+						// the api requires a body and rejects any unknown keys
+						body: JSON.stringify({}),
+						headers: {
+							'Content-Type': 'application/json',
+							[MDA_TEST_USER_HEADER]: `${isTestUser}`,
+						},
+					},
+				);
+				if (!response.ok) {
+					Sentry.captureMessage(
+						`Cancellation preview failed with status ${response.status}`,
+					);
+				}
+			} catch (error) {
+				Sentry.captureException(error);
+			}
+		})();
+	}, [isContribution, subscriptionId, isTestUser]);
 
 	const displayedReasonId =
 		selectedReasonId === 'mma_cancellation_default'
