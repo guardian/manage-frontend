@@ -26,7 +26,11 @@ import type { ProductDetail } from '../../../../../shared/productResponse';
 import type { ProductTypeWithCancellationFlow } from '../../../../../shared/productTypes';
 import { ProgressStepper } from '../../shared/ProgressStepper';
 import type { OptionalCancellationReasonId } from '../cancellationReason';
-import { getConfirmCopy, reviewVariantFor } from './selfServeCancellationCopy';
+import {
+	getConfirmCopy,
+	getSelfServeCancellationCopyFamily,
+	reviewVariantFor,
+} from './selfServeCancellationCopy';
 
 interface SelfServeCancellationConfirmProps {
 	productDetail: ProductDetail;
@@ -59,8 +63,8 @@ const bodyCss = css`
 		${textSans17};
 	}
 
-	p + p {
-		margin-top: ${space[4]}px;
+	p {
+		margin-bottom: ${space[3]}px;
 	}
 `;
 
@@ -73,6 +77,7 @@ const endDateTextCss = css`
 `;
 
 const ctaContainerCss = css`
+	margin-top: ${space[4]}px;
 	display: flex;
 	justify-content: space-between;
 	flex-direction: column;
@@ -139,6 +144,10 @@ export const SelfServeCancellationConfirm = ({
 		hasOutstandingCredit,
 	);
 	const copy = getConfirmCopy(productDetail, reviewVariant);
+	const copyFamily = getSelfServeCancellationCopyFamily(productDetail);
+	const endDateBeforeBody =
+		copyFamily === 'observerDelivery' ||
+		copyFamily === 'observerSubscriptionCard';
 	const subscriptionEndDate =
 		cancellationMode === 'soft' &&
 		cancellationEffectiveDate &&
@@ -152,6 +161,19 @@ export const SelfServeCancellationConfirm = ({
 		(cancellationMode === 'hard'
 			? dateString(new Date(), DATE_FNS_LONG_OUTPUT_FORMAT)
 			: undefined);
+
+	const endDateParagraph = (
+		<p>
+			<strong css={endDateTextCss}>
+				{reviewVariant === 'soft' && subscriptionEndDate
+					? copy.subscriptionEndsOn(subscriptionEndDate)
+					: copy.subscriptionEndsImmediately}
+			</strong>
+		</p>
+	);
+	const confirmationParagraph = (
+		<p>{copy.confirmCancellationBody(reviewEndDate)}</p>
+	);
 
 	if (!selectedReasonId || !caseId) {
 		return <Navigate to="../review" />;
@@ -179,14 +201,17 @@ export const SelfServeCancellationConfirm = ({
 			</h2>
 			<div css={bodyCss}>
 				<p>{copy.supportParagraph}</p>
-				<p>{copy.confirmCancellationBody(reviewEndDate)}</p>
-				<p>
-					<strong css={endDateTextCss}>
-						{reviewVariant === 'soft' && subscriptionEndDate
-							? copy.subscriptionEndsOn(subscriptionEndDate)
-							: copy.subscriptionEndsImmediately}
-					</strong>
-				</p>
+				{endDateBeforeBody ? (
+					<>
+						{endDateParagraph}
+						{confirmationParagraph}
+					</>
+				) : (
+					<>
+						{confirmationParagraph}
+						{endDateParagraph}
+					</>
+				)}
 				{copy.detailParagraphs(reviewEndDate).map((paragraph) => (
 					<p key={paragraph}>{paragraph}</p>
 				))}

@@ -1,4 +1,9 @@
-import type { ProductDetail, ProductTier } from '@/shared/productResponse';
+import { getNextPaymentDetails } from '@/client/components/mma/shared/NextPaymentDetails';
+import {
+	getMainPlan,
+	type ProductDetail,
+	type ProductTier,
+} from '@/shared/productResponse';
 import type { SelfServeCancellationMode } from './selfServeCancellationTiming';
 
 export type SelfServeCancellationCopyFamily =
@@ -117,7 +122,7 @@ export interface SelfServeCancellationAlternativesCopy {
 	advisorIntro: string;
 	advisorIntroBold?: boolean;
 	advisorBody: string;
-	emailCta: string;
+	emailCta?: string;
 	emailHref: string;
 	callUs?: string;
 	callUsPhone?: string;
@@ -137,7 +142,10 @@ export interface SelfServeCancellationConfirmCopy {
 	confirmCancellationBody: (subscriptionEndDate?: string) => string;
 	subscriptionEndsOn: (subscriptionEndDate: string) => string;
 	subscriptionEndsImmediately: string;
-	detailParagraphs: (subscriptionEndDate?: string) => string[];
+	detailParagraphs: (
+		subscriptionEndDate?: string,
+		refundAmount?: string,
+	) => string[];
 	confirmCta: string;
 }
 
@@ -232,7 +240,6 @@ const sharedAlternatives = {
 	advisorIntroBold: true,
 	advisorBody:
 		'Get in touch with our customer services team to explore pricing options, or to find a plan that better fits your needs.',
-	emailCta: 'Get in touch with us',
 	emailHref: helpCentreContactHref,
 	continueToCancel: 'Continue to cancel',
 };
@@ -299,8 +306,32 @@ const observerLastNewspaper = (subscriptionEndDate?: string) =>
 		subscriptionEndDate ?? 'your cancellation date'
 	}.`;
 
-const observerCoolingOffRefund =
-	"You'll be getting a full refund to your original payment method within 14 days.";
+const observerCoolingOffRefund = (amount?: string) =>
+	amount
+		? `You'll be getting a full refund of ${amount} to your original payment method within 14 days.`
+		: "You'll be getting a full refund to your original payment method within 14 days.";
+
+const formatNextPaymentPrice = (productDetail?: ProductDetail) => {
+	const subscription = productDetail?.subscription;
+	if (!subscription) {
+		return undefined;
+	}
+	const subscriptionWithPlans = {
+		...subscription,
+		currentPlans: subscription.currentPlans ?? [],
+		futurePlans: subscription.futurePlans ?? [],
+	};
+	const mainPlan =
+		subscriptionWithPlans.currentPlans.length ||
+		subscriptionWithPlans.futurePlans.length
+			? getMainPlan(subscriptionWithPlans)
+			: subscription.plan;
+	if (!mainPlan) {
+		return undefined;
+	}
+	return getNextPaymentDetails(mainPlan, subscriptionWithPlans, null, false)
+		?.paymentValueShort;
+};
 
 const observerProcessedPaymentRefund =
 	'If the payment for your next billing period has already been processed, we will issue a full refund. Please allow up to five working days for it to reach you.';
@@ -443,8 +474,8 @@ const confirmCopyByFamily: Record<
 				}, and you won't be charged again.`,
 			subscriptionEndsOn: () => subscriptionEndsImmediately,
 			subscriptionEndsImmediately,
-			detailParagraphs: (subscriptionEndDate) => [
-				observerCoolingOffRefund,
+			detailParagraphs: (subscriptionEndDate, refundAmount) => [
+				observerCoolingOffRefund(refundAmount),
 				observerKeepAccess,
 				observerLastNewspaper(subscriptionEndDate),
 			],
@@ -460,8 +491,8 @@ const confirmCopyByFamily: Record<
 				}, and you won't be charged again.`,
 			subscriptionEndsOn: () => subscriptionEndsImmediately,
 			subscriptionEndsImmediately,
-			detailParagraphs: (subscriptionEndDate) => [
-				observerCoolingOffRefund,
+			detailParagraphs: (subscriptionEndDate, refundAmount) => [
+				observerCoolingOffRefund(refundAmount),
 				observerKeepAccess,
 				observerLastNewspaper(subscriptionEndDate),
 			],
@@ -495,8 +526,8 @@ const confirmCopyByFamily: Record<
 				}, and you won't be charged again.`,
 			subscriptionEndsOn: () => subscriptionEndsImmediately,
 			subscriptionEndsImmediately,
-			detailParagraphs: () => [
-				observerCoolingOffRefund,
+			detailParagraphs: (_subscriptionEndDate, refundAmount) => [
+				observerCoolingOffRefund(refundAmount),
 				observerKeepAccess,
 			],
 			confirmCta: 'Confirm cancellation',
@@ -511,8 +542,8 @@ const confirmCopyByFamily: Record<
 				}, and you won't be charged again.`,
 			subscriptionEndsOn: () => subscriptionEndsImmediately,
 			subscriptionEndsImmediately,
-			detailParagraphs: () => [
-				observerCoolingOffRefund,
+			detailParagraphs: (_subscriptionEndDate, refundAmount) => [
+				observerCoolingOffRefund(refundAmount),
 				observerKeepAccess,
 			],
 			confirmCta: 'Continue to cancel',
@@ -691,7 +722,21 @@ export const getConfirmCopy = (
 	const family = productDetail
 		? getSelfServeCancellationCopyFamily(productDetail)
 		: 'guardianWeekly';
-	return confirmCopyByFamily[family][variant];
+	const copy = confirmCopyByFamily[family][variant];
+	const refundAmount = formatNextPaymentPrice(productDetail);
+	if (
+		!refundAmount ||
+		(family !== 'observerDelivery' &&
+			family !== 'observerSubscriptionCard') ||
+		variant === 'soft'
+	) {
+		return copy;
+	}
+	return {
+		...copy,
+		detailParagraphs: (subscriptionEndDate) =>
+			copy.detailParagraphs(subscriptionEndDate, refundAmount),
+	};
 };
 
 export const getSuccessCopy = (

@@ -79,7 +79,6 @@ const introCss = css`
 
 const introEmphasisCss = css`
 	${textSansBold15}
-	text-decoration: underline;
 
 	${from.tablet} {
 		${textSansBold17}

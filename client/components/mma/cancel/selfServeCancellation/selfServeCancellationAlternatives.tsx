@@ -26,6 +26,7 @@ import { ProgressStepper } from '../../shared/ProgressStepper';
 import { getUpdateCasePromise } from '../caseUpdate';
 import {
 	getAlternativesCopy,
+	getSelfServeCancellationCopyFamily,
 	pauseLinksToHolidayStop,
 } from './selfServeCancellationCopy';
 
@@ -72,6 +73,14 @@ const pauseBannerBodyCss = css`
 	${from.tablet} {
 		margin: 0 0 ${space[6]}px;
 		max-width: unset;
+	}
+`;
+
+const pauseBannerBodyFullWidthCss = css`
+	max-width: none;
+
+	${from.tablet} {
+		max-width: none;
 	}
 `;
 
@@ -136,7 +145,7 @@ const contactTitleCss = css`
 
 const contactBodyCss = css`
 	${textSans15};
-	margin: 0 0 ${space[4]}px;
+	margin: 0 0 ${space[3]}px;
 
 	${from.tablet} {
 		${textSans17};
@@ -229,6 +238,12 @@ export const SelfServeCancellationAlternatives = ({
 		(state) => state.productDetail,
 	);
 	const copy = getAlternativesCopy(productDetail);
+	const copyFamily = productDetail
+		? getSelfServeCancellationCopyFamily(productDetail)
+		: undefined;
+	const hidePauseGraphic =
+		copyFamily === 'observerDelivery' ||
+		copyFamily === 'observerSubscriptionCard';
 	const pauseDestination = pauseLinksToHolidayStop(productDetail)
 		? `/suspend/${productType.urlPart}`
 		: NAV_LINKS.accountOverview.link;
@@ -270,19 +285,7 @@ export const SelfServeCancellationAlternatives = ({
 				</p>
 				<p css={contactBodyCss}>{copy.advisorBody}</p>
 				<p css={contactDetailsCss}>
-					{copy.emailCta && (
-						<a href={copy.emailHref} css={contactEmailLinkCss}>
-							<strong css={contactStrongCss}>
-								{copy.emailCta}
-							</strong>
-						</a>
-					)}
-					{copy.callUs && (
-						<>
-							{copy.emailCta && <br />}
-							{renderCallUs(copy.callUs, copy.callUsPhone)}
-						</>
-					)}
+					{copy.callUs && renderCallUs(copy.callUs, copy.callUsPhone)}
 					{copy.chatHours && (
 						<>
 							<br />
@@ -305,7 +308,18 @@ export const SelfServeCancellationAlternatives = ({
 			<section css={pauseBannerCss}>
 				<div css={pauseBannerContentCss}>
 					<h3 css={pauseBannerHeadingCss}>{copy.pauseHeading}</h3>
-					<p css={pauseBannerBodyCss}>{copy.pauseBody}</p>
+					<p
+						css={
+							hidePauseGraphic
+								? [
+										pauseBannerBodyCss,
+										pauseBannerBodyFullWidthCss,
+								  ]
+								: pauseBannerBodyCss
+						}
+					>
+						{copy.pauseBody}
+					</p>
 					<Button
 						priority="secondary"
 						onClick={() => navigate(pauseDestination)}
@@ -314,13 +328,15 @@ export const SelfServeCancellationAlternatives = ({
 						{copy.pauseCta}
 					</Button>
 				</div>
-				<picture css={pauseBannerGraphicCss}>
-					<source
-						srcSet={pauseBannerImageSrc.desktop}
-						media="(min-width: 740px)"
-					/>
-					<img src={pauseBannerImageSrc.mobile} alt="" />
-				</picture>
+				{!hidePauseGraphic && (
+					<picture css={pauseBannerGraphicCss}>
+						<source
+							srcSet={pauseBannerImageSrc.desktop}
+							media="(min-width: 740px)"
+						/>
+						<img src={pauseBannerImageSrc.mobile} alt="" />
+					</picture>
+				)}
 			</section>
 			<div data-cy="cta_container" css={ctaContainerCss}>
 				<Button

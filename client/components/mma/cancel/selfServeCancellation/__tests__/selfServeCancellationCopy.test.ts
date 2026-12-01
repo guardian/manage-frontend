@@ -151,9 +151,6 @@ describe('self-serve cancellation copy', () => {
 		expect(getAlternativesCopy(homeDelivery).callUsPhone).toBe(
 			'+44 (0) 330 333 6765',
 		);
-		expect(getAlternativesCopy(homeDelivery).emailCta).toBe(
-			'Get in touch with us',
-		);
 		expect(getAlternativesCopy(homeDelivery).callUs).toContain(
 			'+44 (0) 330 333 6765',
 		);
@@ -298,6 +295,21 @@ describe('self-serve cancellation copy', () => {
 		);
 		expect(soft.detailParagraphs('7 June 2026').join(' ')).toContain(
 			'last newspaper on 7 June 2026',
+		);
+		const deliveryWithPrice = {
+			...delivery,
+			subscription: {
+				...delivery.subscription,
+				nextPaymentPrice: 2099,
+				currentPlans: [{ price: 2099, currency: '£' }],
+			},
+		} as ProductDetail;
+		expect(
+			getConfirmCopy(deliveryWithPrice, 'hard').detailParagraphs(
+				'1 June 2026',
+			)[0],
+		).toBe(
+			"You'll be getting a full refund of £20.99 to your original payment method within 14 days.",
 		);
 		expect(getConfirmCopy(voucherObserver, 'soft')).toEqual(soft);
 

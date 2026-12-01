@@ -731,6 +731,8 @@ export const CancellationSection = ({
 					<p
 						css={css`
 							max-width: 350px;
+							${textSans17};
+							margin: 0;
 						`}
 					>
 						{!productDetail.subscription.autoRenew &&
