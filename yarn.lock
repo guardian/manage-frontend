@@ -13600,9 +13600,9 @@ synchronous-promise@^2.0.10:
   integrity sha512-AsS729u2RHUfEra9xJrE39peJcc2stq2+poBXX8bcM08Y6g9j/i/PUzwNQqkaJde7Ntg1TO7bSREbR5sdosQ+g==
 
 systeminformation@^5.31.1:
-  version "5.33.30"
-  resolved "https://registry.yarnpkg.com/systeminformation/-/systeminformation-5.33.30.tgz#58039578407b4988a1df9a1b2ebcd0c76b44e411"
-  integrity sha512-T3gfaqLhyQpPLvFlP1Kfrr68ur0f1K2WiQ80MCsSt7BQfBUiBHxA2ME6k/KcTdN6FDDGSiFT5DWKsKTE2LLR1w==
+  version "5.33.31"
+  resolved "https://registry.yarnpkg.com/systeminformation/-/systeminformation-5.33.31.tgz#cbe8d6f94bf63262589d2e15a74453bc1a137b6c"
+  integrity sha512-TZS9xN3eil3Et4jPOk7Sn7/d1oMoH7yV2Zz6pT7qhyhfTu6CdGNOl9QY6JtXoZGxyH/M2Y7OpbnHaMSxy9v8jA==
 
 tapable@^2.0.0, tapable@^2.1.1, tapable@^2.2.0, tapable@^2.2.1:
   version "2.2.1"
