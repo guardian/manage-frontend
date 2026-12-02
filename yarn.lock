@@ -2115,10 +2115,10 @@
     "@guardian/libs" "32.0.0"
     "@guardian/ophan-tracker-js" "2.8.0"
 
-"@guardian/consent-manager@2.3.1":
-  version "2.3.1"
-  resolved "https://registry.yarnpkg.com/@guardian/consent-manager/-/consent-manager-2.3.1.tgz#f5341405a1e4cfbd849b7ced72317ace615a67e4"
-  integrity sha512-QOZmsMETG9YMsg92/p4i78YCiZO8qUxvFf8EggSkccCyX6WnGZS1G8Q9PlNGFCNB8rRRP68V4ink6L4ETjLnfg==
+"@guardian/consent-manager@2.4.0":
+  version "2.4.0"
+  resolved "https://registry.yarnpkg.com/@guardian/consent-manager/-/consent-manager-2.4.0.tgz#d43b211abafed263b9bfdea75a05701053ae1b33"
+  integrity sha512-xPTOj2FfLyGKbGURBfPzBQuV0W9GvjOIWg5DW57AyQJ/jZDAQVfSBZ/sn116rwKOkiKT6siHzNSREpE/WGsfSA==
   dependencies:
     "@guardian/libs" "33.0.0"
     "@guardian/ophan-tracker-js" "3.1.0"
