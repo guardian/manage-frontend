@@ -16,7 +16,7 @@ import {
 } from '@guardian/source/react-components';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAccountStore } from '@/client/stores/AccountStore';
-import { usePrintCancellationStore } from '@/client/stores/PrintCancellationStore';
+import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancellationStore';
 import {
 	DATE_FNS_LONG_OUTPUT_FORMAT,
 	dateString,
@@ -26,8 +26,13 @@ import type { ProductDetail } from '../../../../../shared/productResponse';
 import type { ProductTypeWithCancellationFlow } from '../../../../../shared/productTypes';
 import { ProgressStepper } from '../../shared/ProgressStepper';
 import type { OptionalCancellationReasonId } from '../cancellationReason';
+import {
+	getConfirmCopy,
+	getSelfServeCancellationCopyFamily,
+	reviewVariantFor,
+} from './selfServeCancellationCopy';
 
-interface PrintConfirmCancellationProps {
+interface SelfServeCancellationConfirmProps {
 	productDetail: ProductDetail;
 	productType: ProductTypeWithCancellationFlow;
 }
@@ -58,8 +63,8 @@ const bodyCss = css`
 		${textSans17};
 	}
 
-	p + p {
-		margin-top: ${space[4]}px;
+	p {
+		margin-bottom: ${space[3]}px;
 	}
 `;
 
@@ -72,6 +77,7 @@ const endDateTextCss = css`
 `;
 
 const ctaContainerCss = css`
+	margin-top: ${space[4]}px;
 	display: flex;
 	justify-content: space-between;
 	flex-direction: column;
@@ -99,16 +105,27 @@ const tabletAndUpPreviousButtonCss = css`
 	}
 `;
 
-export const PrintConfirmCancellation = ({
+export const SelfServeCancellationConfirm = ({
 	productDetail,
-	productType,
-}: PrintConfirmCancellationProps) => {
+}: SelfServeCancellationConfirmProps) => {
 	const navigate = useNavigate();
 	const { getUser } = useAccountStore();
-	const printSelectedReasonId: OptionalCancellationReasonId =
-		usePrintCancellationStore((state) => state.selectedReasonId);
-	const printCaseId: string = usePrintCancellationStore(
+	const selectedReasonId: OptionalCancellationReasonId =
+		useSelfServeCancellationStore((state) => state.selectedReasonId);
+	const caseId: string = useSelfServeCancellationStore(
 		(state) => state.caseId,
+	);
+	const cancellationMode =
+		useSelfServeCancellationStore((state) => state.cancellationMode) ??
+		'hard';
+	const cancellationEffectiveDate = useSelfServeCancellationStore(
+		(state) => state.cancellationEffectiveDate,
+	);
+	const holidayStops = useSelfServeCancellationStore(
+		(state) => state.holidayStops,
+	);
+	const deliveryCredits = useSelfServeCancellationStore(
+		(state) => state.deliveryCredits,
 	);
 	const user = getUser();
 	const subscription = productDetail.subscription;
@@ -120,18 +137,45 @@ export const PrintConfirmCancellation = ({
 		?.trim()
 		.split(/\s+/)[0];
 	const supporterFirstName = user?.firstName || fallbackFirstName;
-	const supporterNamePrefix = supporterFirstName
-		? `${supporterFirstName}, `
-		: '';
-	const thankWord = supporterNamePrefix ? 'thank' : 'Thank';
-	const subscriptionEndDate = subscription.potentialCancellationDate
-		? parseDate(
-				subscription.potentialCancellationDate,
-				'yyyy-MM-dd',
-		  ).dateStr(DATE_FNS_LONG_OUTPUT_FORMAT)
-		: undefined;
+	const hasOutstandingCredit =
+		(holidayStops?.length ?? 0) > 0 || (deliveryCredits?.length ?? 0) > 0;
+	const reviewVariant = reviewVariantFor(
+		cancellationMode,
+		hasOutstandingCredit,
+	);
+	const copy = getConfirmCopy(productDetail, reviewVariant);
+	const copyFamily = getSelfServeCancellationCopyFamily(productDetail);
+	const endDateBeforeBody =
+		copyFamily === 'observerDelivery' ||
+		copyFamily === 'observerSubscriptionCard';
+	const subscriptionEndDate =
+		cancellationMode === 'soft' &&
+		cancellationEffectiveDate &&
+		cancellationEffectiveDate !== 'now'
+			? parseDate(cancellationEffectiveDate).dateStr(
+					DATE_FNS_LONG_OUTPUT_FORMAT,
+			  )
+			: undefined;
+	const reviewEndDate =
+		subscriptionEndDate ??
+		(cancellationMode === 'hard'
+			? dateString(new Date(), DATE_FNS_LONG_OUTPUT_FORMAT)
+			: undefined);
 
-	if (!printSelectedReasonId || !printCaseId) {
+	const endDateParagraph = (
+		<p>
+			<strong css={endDateTextCss}>
+				{reviewVariant === 'soft' && subscriptionEndDate
+					? copy.subscriptionEndsOn(subscriptionEndDate)
+					: copy.subscriptionEndsImmediately}
+			</strong>
+		</p>
+	);
+	const confirmationParagraph = (
+		<p>{copy.confirmCancellationBody(reviewEndDate)}</p>
+	);
+
+	if (!selectedReasonId || !caseId) {
 		return <Navigate to="../review" />;
 	}
 
@@ -146,38 +190,31 @@ export const PrintConfirmCancellation = ({
 					navigate('../review');
 				}}
 			>
-				Previous
+				{copy.previous}
 			</Button>
 			<ProgressStepper
 				steps={[{}, {}, { isCurrentStep: true }]}
 				additionalCSS={stepperCss}
 			/>
 			<h2 css={titleCss}>
-				{`${supporterNamePrefix}${thankWord} you for supporting the Guardian since ${supportSinceDate}. Is this really goodbye?`}
+				{copy.title(supporterFirstName, supportSinceDate)}
 			</h2>
 			<div css={bodyCss}>
-				<p>
-					Your continued support has ensured that our independent
-					journalism remains open to all. We couldn&apos;t do what we
-					do without you. Please consider remaining a supporter.
-				</p>
-				<p>
-					By confirming the cancellation of the renewal of your{' '}
-					{productType.productTitle()} subscription, you will no
-					longer be supporting the Guardian&apos;s reader-funded
-					journalism.
-				</p>
-				<p>
-					<strong css={endDateTextCss}>
-						{subscriptionEndDate
-							? `Your subscription ends on ${subscriptionEndDate}.`
-							: 'Your subscription will end at the end of your current billing period.'}
-					</strong>
-				</p>
-				<p>
-					Until then, you will retain all your current subscription
-					benefits.
-				</p>
+				<p>{copy.supportParagraph}</p>
+				{endDateBeforeBody ? (
+					<>
+						{endDateParagraph}
+						{confirmationParagraph}
+					</>
+				) : (
+					<>
+						{confirmationParagraph}
+						{endDateParagraph}
+					</>
+				)}
+				{copy.detailParagraphs(reviewEndDate).map((paragraph) => (
+					<p key={paragraph}>{paragraph}</p>
+				))}
 				<div data-cy="cta_container" css={ctaContainerCss}>
 					<Button
 						priority="tertiary"
@@ -188,14 +225,14 @@ export const PrintConfirmCancellation = ({
 							navigate('../review');
 						}}
 					>
-						Previous
+						{copy.previous}
 					</Button>
 					<Button
 						onClick={() => {
 							navigate('../confirmed');
 						}}
 					>
-						Confirm cancellation
+						{copy.confirmCta}
 					</Button>
 				</div>
 			</div>
