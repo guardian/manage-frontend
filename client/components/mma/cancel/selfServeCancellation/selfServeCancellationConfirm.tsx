@@ -29,7 +29,6 @@ import type { OptionalCancellationReasonId } from '../cancellationReason';
 import {
 	getConfirmCopy,
 	getSelfServeCancellationCopyFamily,
-	isAllAccessDigitalCopy,
 	isRecurringContributionCopy,
 	reviewVariantFor,
 } from './selfServeCancellationCopy';
@@ -141,11 +140,9 @@ export const SelfServeCancellationConfirm = ({
 	const supporterFirstName = user?.firstName || fallbackFirstName;
 	const hasOutstandingCredit =
 		(holidayStops?.length ?? 0) > 0 || (deliveryCredits?.length ?? 0) > 0;
-	const reviewVariant =
-		isAllAccessDigitalCopy(productDetail) ||
-		isRecurringContributionCopy(productDetail)
-			? 'hard'
-			: reviewVariantFor(cancellationMode, hasOutstandingCredit);
+	const reviewVariant = isRecurringContributionCopy(productDetail)
+		? 'hard'
+		: reviewVariantFor(cancellationMode, hasOutstandingCredit);
 	const copy = getConfirmCopy(productDetail, reviewVariant);
 	const copyFamily = getSelfServeCancellationCopyFamily(productDetail);
 	const endDateBeforeBody =

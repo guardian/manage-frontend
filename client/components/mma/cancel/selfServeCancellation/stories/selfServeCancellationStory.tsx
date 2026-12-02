@@ -85,6 +85,15 @@ const seedJourney = (hasOutstandingCredit: boolean) => {
 const cancellationDate = (variant: ReviewVariant | 'soft' | 'hard') =>
 	variant === 'soft' ? '2026-06-01' : 'now';
 
+// All-access digital loads as immediate. These stories pin the variant so the
+// soft and hard screens can both be reviewed.
+const pinCancellationTiming = (variant: ReviewVariant | 'soft' | 'hard') => {
+	useSelfServeCancellationStore.getState().setCancellationTiming({
+		cancellationMode: variant === 'soft' ? 'soft' : 'hard',
+		cancellationEffectiveDate: cancellationDate(variant),
+	});
+};
+
 const dateHandler = (variant: ReviewVariant | 'soft' | 'hard') =>
 	http.get('/api/cancellation-date/**', () =>
 		HttpResponse.json({
@@ -176,6 +185,7 @@ export const reviewStory = (
 			: 'Review, hard with credit',
 	render: () => {
 		seedReader(product.productDetail);
+		pinCancellationTiming(variant);
 		if (!seedJourney(variant === 'hardWithCredit')) {
 			return <></>;
 		}
@@ -194,6 +204,7 @@ export const confirmedStory = (
 	name: mode === 'soft' ? 'Confirmed, soft' : 'Confirmed, hard',
 	render: () => {
 		seedReader(product.productDetail);
+		pinCancellationTiming(mode);
 		if (!seedJourney(false)) {
 			return <></>;
 		}
@@ -213,6 +224,10 @@ export const confirmedStory = (
 			http.post(
 				'/api/cancel/**',
 				() => new HttpResponse(null, { status: 201 }),
+			),
+			http.post(
+				'/api/supporter-plus-cancel/**',
+				() => new HttpResponse(null, { status: 200 }),
 			),
 		],
 		...containerParameters(product),

@@ -5,6 +5,7 @@ import { supporterPlus } from '@/client/fixtures/productBuilder/testProducts';
 import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
 import { PRODUCT_TYPES } from '@/shared/productTypes';
 import {
+	confirmedStory,
 	discountOfferStory,
 	reasonsStory,
 	reviewStory,
@@ -52,4 +53,7 @@ export const PercentageOff = discountOfferStory(
 	percentageOffer,
 	'Discount offer, percentage',
 );
-export const Confirm = reviewStory(product, 'hard');
+export const ConfirmSoft = reviewStory(product, 'soft');
+export const ConfirmHard = reviewStory(product, 'hard');
+export const ConfirmedSoft = confirmedStory(product, 'soft');
+export const ConfirmedHard = confirmedStory(product, 'hard');

@@ -421,22 +421,61 @@ describe('self-serve cancellation product config', () => {
 		);
 	});
 
-	it('uses the immediate all-access confirm copy', () => {
+	it('uses the end-of-billing-period copy for a soft all-access cancellation', () => {
 		const allAccess = product('Supporter Plus');
 		const confirmCopy = getConfirmCopy(allAccess, 'soft');
+		const successCopy = getSuccessCopy(allAccess, 'soft');
 
-		expect(confirmCopy).toBe(getConfirmCopy(allAccess, 'hard'));
-		expect(confirmCopy.subscriptionEndsImmediately).toBe(
-			'This is immediate and you will not be charged again.',
+		expect(confirmCopy).not.toBe(getConfirmCopy(allAccess, 'hard'));
+		expect(confirmCopy.title(undefined, '2 December 2026')).toBe(
+			'Thank you for supporting the Guardian since 2 December 2026. Is this really goodbye?',
 		);
-		expect(confirmCopy.detailParagraphs().join(' ')).toContain(
-			"If you've cancelled within the first 14 days, we'll send you a full refund.",
+		expect(confirmCopy.confirmCancellationBody()).toBe(
+			"By confirming the cancellation of your all-access digital subscription, you will no longer be supporting the Guardian's reader-funded journalism.",
+		);
+		expect(confirmCopy.subscriptionEndsOn('1 June 2026')).toBe(
+			'Your subscription will end on 1 June 2026.',
+		);
+		expect(confirmCopy.detailParagraphs().join(' ')).toBe(
+			'Until then, you will retain all your current subscription benefits.',
+		);
+		expect(successCopy.heading).toBe(
+			'Your subscription to all-access digital has been cancelled',
+		);
+		expect(successCopy.effectiveOnDate?.('1 June 2026')).toBe(
+			'This cancellation will take effect at the end of your current billing period, on 1 June 2026. Until then, you will retain all your current subscription benefits.',
+		);
+		expect(
+			`${successCopy.confirmationEmailLeadIn} test@test.com${successCopy.confirmationEmailTail}`,
+		).toBe(
+			'You will receive a confirmation email to test@test.com in the next 24 hours.',
+		);
+		expect(successCopy.thankYou('test')).toBe('Thank you');
+	});
+
+	it('uses the immediate all-access confirm copy', () => {
+		const allAccess = product('Supporter Plus');
+		const confirmCopy = getConfirmCopy(allAccess, 'hard');
+		const successCopy = getSuccessCopy(allAccess, 'hard');
+
+		expect(confirmCopy.title(undefined, '2 December 2026')).toBe(
+			'Thank you for supporting the Guardian since 2 December 2026. Is this really goodbye?',
+		);
+		expect(confirmCopy.subscriptionEndsImmediately).toBe(
+			'Your subscription will end immediately.',
+		);
+		expect(confirmCopy.detailParagraphs().join(' ')).toBe(
+			'As you are cancelling within a cooling-off period, your last payment will be fully refunded. Please allow up to five working days for it to reach you.',
 		);
 		expect(confirmCopy.confirmCancellationBody()).toContain(
 			'all-access digital subscription',
 		);
-		expect(confirmCopy.detailParagraphs().join(' ')).not.toContain(
-			'newspaper deliveries',
+		expect(successCopy.heading).toBe(
+			'Your subscription to all-access digital has been cancelled.',
 		);
+		expect(successCopy.effectiveImmediately).toBe(
+			'This cancellation will take effect immediately. Your last payment will be fully refunded. Please allow up to five working days for it to reach you.',
+		);
+		expect(successCopy.thankYou('test')).toBe('Thank you');
 	});
 });

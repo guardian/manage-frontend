@@ -157,6 +157,7 @@ export interface SelfServeCancellationSuccessCopy {
 	followOnParagraphs?: string[];
 	confirmationEmailLeadIn: string;
 	confirmationEmailTail: string;
+	effectiveOnDate?: (cancellationDate: string) => string;
 	thankYou: (supporterName: string) => string;
 	thankYouBody: string;
 	continueReading: string;
@@ -188,10 +189,10 @@ const softGoodbyeTitle = (
 	`Thank you for supporting the Guardian since ${supportSinceDate}. ${goodbyeTitle}`;
 
 const softSupportParagraph =
-	"Your continued support has ensured that our independent journalism remains open to all. We couldn't do what we do without you. Please consider remaining a supporter.";
+	"Your continued support has ensured that our independent journalism remains open to all. We couldn't do what we do without you. We hope you'll consider staying with us.";
 
 const hardSupportParagraph =
-	"Your continued support will ensure that our independent journalism remains open to all. We couldn't do what we do without you. Please consider remaining a supporter.";
+	"Your continued support will ensure that our independent journalism remains open to all. We couldn't do what we do without you. We hope you'll consider staying with us.";
 
 const subscriptionEndsOn = (subscriptionEndDate: string) =>
 	`Your subscription ends on ${subscriptionEndDate}.`;
@@ -716,20 +717,53 @@ export const getAlternativesCopy = (
 	};
 };
 
-const allAccessConfirmCopy: SelfServeCancellationConfirmCopy = {
+const allAccessProductName = 'all-access digital';
+
+const allAccessSoftConfirmCopy: SelfServeCancellationConfirmCopy = {
 	previous: 'Previous',
-	title: () => goodbyeTitle,
-	supportParagraph: hardSupportParagraph,
+	title: softGoodbyeTitle,
+	supportParagraph:
+		"Your continued support has ensured our independent journalism remains open to all. We couldn't do what we do without you. We hope you'll consider staying with us.",
 	confirmCancellationBody: () =>
-		immediateCancellation('all-access digital subscription'),
-	subscriptionEndsOn: () =>
-		'This is immediate and you will not be charged again.',
-	subscriptionEndsImmediately:
-		'This is immediate and you will not be charged again.',
-	detailParagraphs: () => [
-		"If you've cancelled within the first 14 days, we'll send you a full refund.",
-	],
+		immediateCancellation(`${allAccessProductName} subscription`),
+	subscriptionEndsOn: (subscriptionEndDate) =>
+		`Your subscription will end on ${subscriptionEndDate}.`,
+	subscriptionEndsImmediately: 'Your subscription will end immediately.',
+	detailParagraphs: () => [retainBenefits],
 	confirmCta: 'Confirm cancellation',
+};
+
+const allAccessConfirmCopy: SelfServeCancellationConfirmCopy = {
+	...allAccessSoftConfirmCopy,
+	detailParagraphs: () => [
+		'As you are cancelling within a cooling-off period, your last payment will be fully refunded. Please allow up to five working days for it to reach you.',
+	],
+};
+
+const allAccessSoftSuccessCopy: SelfServeCancellationSuccessCopy = {
+	heading: `Your subscription to ${allAccessProductName} has been cancelled`,
+	effectiveLeadIn:
+		'This cancellation will take effect at the end of your current billing period, on',
+	effectiveImmediately: 'Cancellation will take effect immediately.',
+	effectiveOnDate: (cancellationDate) =>
+		`This cancellation will take effect at the end of your current billing period, on ${cancellationDate}. Until then, you will retain all your current subscription benefits.`,
+	confirmationEmailLeadIn: 'You will receive a confirmation email to',
+	confirmationEmailTail: ' in the next 24 hours.',
+	thankYou: () => 'Thank you',
+	thankYouBody:
+		'Your support has played a vital role in keeping our journalism open to all.',
+	continueReading: 'Continue reading the Guardian',
+	continueReadingHref: 'https://theguardian.com',
+	fallbackSupporterName: 'supporter',
+	fallbackCancellationDate: 'the end of your current billing period',
+	fallbackEmail: 'your registered email address',
+};
+
+const allAccessHardSuccessCopy: SelfServeCancellationSuccessCopy = {
+	...allAccessSoftSuccessCopy,
+	heading: `Your subscription to ${allAccessProductName} has been cancelled.`,
+	effectiveImmediately:
+		'This cancellation will take effect immediately. Your last payment will be fully refunded. Please allow up to five working days for it to reach you.',
 };
 
 const contributionConfirmCopy: SelfServeCancellationConfirmCopy = {
@@ -759,7 +793,9 @@ export const getConfirmCopy = (
 	variant: SelfServeCancellationReviewVariant,
 ): SelfServeCancellationConfirmCopy => {
 	if (isAllAccessDigitalCopy(productDetail)) {
-		return allAccessConfirmCopy;
+		return variant === 'soft'
+			? allAccessSoftConfirmCopy
+			: allAccessConfirmCopy;
 	}
 	if (isRecurringContributionCopy(productDetail)) {
 		return contributionConfirmCopy;
@@ -801,6 +837,11 @@ export const getSuccessCopy = (
 			...successCopy,
 			heading: contributionSuccessHeading(productDetail),
 		};
+	}
+	if (productDetail && isAllAccessDigitalCopy(productDetail)) {
+		return mode === 'soft'
+			? allAccessSoftSuccessCopy
+			: allAccessHardSuccessCopy;
 	}
 	const family = productDetail
 		? getSelfServeCancellationCopyFamily(productDetail)

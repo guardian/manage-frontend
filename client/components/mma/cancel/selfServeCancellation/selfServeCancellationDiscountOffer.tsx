@@ -117,11 +117,13 @@ const headerImageCss = css`
 const pillCss = css`
 	transform: translateY(-50%);
 	margin-left: ${space[4]}px;
+
 	${from.tablet} {
 		margin-left: 0;
 		position: absolute;
 		top: ${space[6]}px;
-		left: ${space[12]}px;
+		left: 0px;
+		border-radius: 0px ${space[1]}px ${space[1]}px 0;
 	}
 `;
 

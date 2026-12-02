@@ -114,16 +114,18 @@ describe('Cancel all-access digital self-serve', () => {
 			name: 'No thanks, continue to cancel',
 		}).click();
 
-		cy.findByText(
-			'This is immediate and you will not be charged again.',
-		).should('exist');
+		cy.findByText('Your subscription will end immediately.').should(
+			'exist',
+		);
 		cy.findByRole('button', { name: 'Confirm cancellation' }).click();
 
 		cy.wait('@cancel_supporter_plus');
 		cy.wait('@create_case_in_salesforce');
 		cy.wait('@get_cancelled_product');
 
-		cy.findByText('Your subscription has been cancelled.').should('exist');
+		cy.findByText(
+			'Your subscription to all-access digital has been cancelled.',
+		).should('exist');
 		cy.get('@get_cancellation_date.all').should('have.length', 0);
 	});
 
