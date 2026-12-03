@@ -30,7 +30,7 @@ describe('Cancel all-access digital self-serve', () => {
 		cy.findByRole('radio', {
 			name: 'I am unhappy with some editorial decisions',
 		}).click();
-		cy.findByRole('button', { name: 'Skip to cancel' }).click();
+		cy.findByRole('button', { name: 'Continue to cancel' }).click();
 		cy.wait('@get_case');
 	};
 
