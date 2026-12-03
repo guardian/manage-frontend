@@ -28,7 +28,6 @@ import { ProgressStepper } from '../../shared/ProgressStepper';
 import type { OptionalCancellationReasonId } from '../cancellationReason';
 import {
 	getConfirmCopy,
-	getSelfServeCancellationCopyFamily,
 	isRecurringContributionCopy,
 	reviewVariantFor,
 } from './selfServeCancellationCopy';
@@ -144,10 +143,7 @@ export const SelfServeCancellationConfirm = ({
 		? 'hard'
 		: reviewVariantFor(cancellationMode, hasOutstandingCredit);
 	const copy = getConfirmCopy(productDetail, reviewVariant);
-	const copyFamily = getSelfServeCancellationCopyFamily(productDetail);
-	const endDateBeforeBody =
-		copyFamily === 'observerDelivery' ||
-		copyFamily === 'observerSubscriptionCard';
+	const endDateBeforeBody = copy.endDatePosition === 'before';
 	const subscriptionEndDate =
 		cancellationMode === 'soft' &&
 		cancellationEffectiveDate &&

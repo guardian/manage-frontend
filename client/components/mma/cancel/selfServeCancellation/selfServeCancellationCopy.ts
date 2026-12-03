@@ -15,6 +15,11 @@ export type SelfServeCancellationCopyFamily =
 	| 'observerDelivery'
 	| 'observerSubscriptionCard';
 
+type SelfServeCancellationCopyClass =
+	| SelfServeCancellationCopyFamily
+	| 'allAccessDigital'
+	| 'recurringContribution';
+
 export type SelfServeCancellationContactRegion =
 	| 'uk'
 	| 'usCanada'
@@ -131,6 +136,7 @@ export interface SelfServeCancellationAlternativesCopy {
 	chatCta?: string;
 	chatHref?: string;
 	continueToCancel: string;
+	showPauseGraphic: boolean;
 }
 
 export interface SelfServeCancellationConfirmCopy {
@@ -148,6 +154,7 @@ export interface SelfServeCancellationConfirmCopy {
 		refundAmount?: string,
 	) => string[];
 	confirmCta: string;
+	endDatePosition: 'before' | 'after';
 }
 
 export interface SelfServeCancellationSuccessCopy {
@@ -246,22 +253,52 @@ const sharedAlternatives = {
 	continueToCancel: 'Continue to cancel',
 };
 
+type SelfServeCancellationContact =
+	| {
+			kind: 'phone';
+			callUs: string;
+			callUsPhone: string;
+	  }
+	| {
+			kind: 'chat';
+			chatHours: string;
+			chatCta: string;
+			chatHref: string;
+	  };
+
+const contactFields = (
+	contact: SelfServeCancellationContact,
+): Pick<
+	SelfServeCancellationAlternativesCopy,
+	'callUs' | 'callUsPhone' | 'chatHours' | 'chatCta' | 'chatHref'
+> =>
+	contact.kind === 'phone'
+		? {
+				callUs: contact.callUs,
+				callUsPhone: contact.callUsPhone,
+		  }
+		: {
+				chatHours: contact.chatHours,
+				chatCta: contact.chatCta,
+				chatHref: contact.chatHref,
+		  };
+
 const contactByRegion: Record<
 	SelfServeCancellationContactRegion,
-	Pick<
-		SelfServeCancellationAlternativesCopy,
-		'callUs' | 'callUsPhone' | 'chatHours' | 'chatCta' | 'chatHref'
-	>
+	SelfServeCancellationContact
 > = {
 	uk: {
+		kind: 'phone',
 		callUs: 'Call us at +44 (0) 330 333 6765, 9am to 5pm, Monday to Sunday',
 		callUsPhone: '+44 (0) 330 333 6765',
 	},
 	usCanada: {
+		kind: 'phone',
 		callUs: 'Call us at 1-844-632-2010, 9am to 5pm Monday to Friday, 9am to 1pm Saturday and Sunday',
 		callUsPhone: '1-844-632-2010',
 	},
 	asiaPacific: {
+		kind: 'chat',
 		chatHours: 'Chat with us, 9am to 5pm, Monday to Friday',
 		chatCta: 'Chat with us',
 		chatHref: helpCentreContactHref,
@@ -373,6 +410,7 @@ const confirmCopy = (
 	soft: {
 		previous: 'Previous',
 		title: softGoodbyeTitle,
+		endDatePosition: 'after',
 		supportParagraph: softSupportParagraph,
 		confirmCancellationBody: () => renewalCancellation(subscriptionNoun),
 		subscriptionEndsOn,
@@ -384,6 +422,7 @@ const confirmCopy = (
 	hard: {
 		previous: 'Previous',
 		title: () => goodbyeTitle,
+		endDatePosition: 'after',
 		supportParagraph: hardSupportParagraph,
 		confirmCancellationBody: () => immediateCancellation(subscriptionNoun),
 		subscriptionEndsOn: () => subscriptionEndsImmediately,
@@ -394,6 +433,7 @@ const confirmCopy = (
 	hardWithCredit: {
 		previous: 'Previous',
 		title: (supporterName) => goodbyeTitleWithName(supporterName),
+		endDatePosition: 'after',
 		supportParagraph: hardSupportParagraph,
 		confirmCancellationBody: () => immediateCancellation(subscriptionNoun),
 		subscriptionEndsOn: () => subscriptionEndsImmediately,
@@ -453,6 +493,7 @@ const confirmCopyByFamily: Record<
 		soft: {
 			previous: 'Previous',
 			title: observerConfirmTitle,
+			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
 			confirmCancellationBody: (subscriptionEndDate) =>
 				`If you confirm, your subscription will end on ${
@@ -469,6 +510,7 @@ const confirmCopyByFamily: Record<
 		hard: {
 			previous: 'Previous',
 			title: observerConfirmTitle,
+			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
 			confirmCancellationBody: (subscriptionEndDate) =>
 				`You are within your cooling-off period; If you confirm, your subscription will end on ${
@@ -486,6 +528,7 @@ const confirmCopyByFamily: Record<
 		hardWithCredit: {
 			previous: 'Previous',
 			title: observerConfirmTitle,
+			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
 			confirmCancellationBody: (subscriptionEndDate) =>
 				`You are within your cooling-off period; If you confirm, your subscription will end on ${
@@ -505,6 +548,7 @@ const confirmCopyByFamily: Record<
 		soft: {
 			previous: 'Previous',
 			title: observerConfirmTitle,
+			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
 			confirmCancellationBody: (subscriptionEndDate) =>
 				`If you confirm, your subscription will end on ${
@@ -521,6 +565,7 @@ const confirmCopyByFamily: Record<
 		hard: {
 			previous: 'Previous',
 			title: observerConfirmTitle,
+			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
 			confirmCancellationBody: (subscriptionEndDate) =>
 				`You are within your cooling-off period; If you confirm, your subscription will end on ${
@@ -537,6 +582,7 @@ const confirmCopyByFamily: Record<
 		hardWithCredit: {
 			previous: 'Previous',
 			title: observerConfirmTitle,
+			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
 			confirmCancellationBody: (subscriptionEndDate) =>
 				`You are within your cooling-off period; If you confirm, your subscription will end on ${
@@ -635,6 +681,8 @@ export const getSelfServeCancellationCopyFamily = (
 	if (includesProductKey(guardianWeeklyProductKeys, productKey)) {
 		return 'guardianWeekly';
 	}
+	// Unknown print keys stay on Guardian Weekly. All-access digital and
+	// recurring contributions are classified in copyClassFor, not here.
 	return 'guardianWeekly';
 };
 
@@ -682,29 +730,57 @@ export const getReasonPickerCopy = (
 	_productDetail?: ProductDetail | null,
 ): SelfServeCancellationReasonPickerCopy => reasonPickerCopy;
 
+const observerPhoneContact: SelfServeCancellationContact = {
+	kind: 'phone',
+	callUs: observerPhoneParagraph,
+	callUsPhone: '+44 (0) 330 333 6765',
+};
+
+const observerAlternativesOverlay = {
+	advisorTitle: 'Speak to us',
+	advisorIntro: observerContactIntro,
+	advisorIntroBold: false as const,
+	emailCta: '',
+	pauseHeading: 'Need a break?',
+	...contactFields(observerPhoneContact),
+};
+
+const alternativesOverlayByFamily: Record<
+	SelfServeCancellationCopyFamily,
+	Partial<SelfServeCancellationAlternativesCopy>
+> = {
+	homeDelivery: {},
+	voucher: {},
+	subscriptionCard: {},
+	guardianWeekly: {},
+	observerDelivery: {
+		...observerAlternativesOverlay,
+		advisorBody: observerEmailParagraph(false),
+	},
+	observerSubscriptionCard: {
+		...observerAlternativesOverlay,
+		advisorBody: observerEmailParagraph(true),
+	},
+};
+
+const isObserverCopyFamily = (
+	family: SelfServeCancellationCopyClass,
+): boolean =>
+	family === 'observerDelivery' || family === 'observerSubscriptionCard';
+
 export const getAlternativesCopy = (
 	productDetail?: ProductDetail | null,
 ): SelfServeCancellationAlternativesCopy => {
 	const family = productDetail
 		? getSelfServeCancellationCopyFamily(productDetail)
 		: 'guardianWeekly';
-	if (
-		family === 'observerDelivery' ||
-		family === 'observerSubscriptionCard'
-	) {
+	const overlay = alternativesOverlayByFamily[family];
+	if (isObserverCopyFamily(family)) {
 		return {
 			...sharedAlternatives,
-			advisorTitle: 'Speak to us',
-			advisorIntro: observerContactIntro,
-			advisorBody: observerEmailParagraph(
-				family === 'observerSubscriptionCard',
-			),
-			emailCta: '',
-			advisorIntroBold: false,
-			callUs: observerPhoneParagraph,
-			callUsPhone: '+44 (0) 330 333 6765',
-			pauseHeading: 'Need a break?',
+			...overlay,
 			pauseBody: pauseBodyByFamily[family],
+			showPauseGraphic: false,
 		};
 	}
 	const region =
@@ -712,8 +788,10 @@ export const getAlternativesCopy = (
 
 	return {
 		...sharedAlternatives,
-		...contactByRegion[region],
+		...contactFields(contactByRegion[region]),
+		...overlay,
 		pauseBody: pauseBodyByFamily[family],
+		showPauseGraphic: true,
 	};
 };
 
@@ -722,6 +800,7 @@ const allAccessProductName = 'all-access digital';
 const allAccessSoftConfirmCopy: SelfServeCancellationConfirmCopy = {
 	previous: 'Previous',
 	title: softGoodbyeTitle,
+	endDatePosition: 'after',
 	supportParagraph:
 		"Your continued support has ensured our independent journalism remains open to all. We couldn't do what we do without you. We hope you'll consider staying with us.",
 	confirmCancellationBody: () =>
@@ -769,6 +848,7 @@ const allAccessHardSuccessCopy: SelfServeCancellationSuccessCopy = {
 const contributionConfirmCopy: SelfServeCancellationConfirmCopy = {
 	previous: 'Previous',
 	title: () => goodbyeTitle,
+	endDatePosition: 'after',
 	supportParagraph: hardSupportParagraph,
 	confirmCancellationBody: () =>
 		immediateCancellation('recurring contribution'),
@@ -788,27 +868,48 @@ export const isRecurringContributionCopy = (
 	productDetail?: ProductDetail | null,
 ): boolean => productDetail?.mmaProductKey === 'Contributor';
 
+const copyClassFor = (
+	productDetail?: ProductDetail | null,
+): SelfServeCancellationCopyClass => {
+	if (isAllAccessDigitalCopy(productDetail)) {
+		return 'allAccessDigital';
+	}
+	if (isRecurringContributionCopy(productDetail)) {
+		return 'recurringContribution';
+	}
+	if (!productDetail) {
+		return 'guardianWeekly';
+	}
+	return getSelfServeCancellationCopyFamily(productDetail);
+};
+
+const confirmCopyByClass: Record<
+	SelfServeCancellationCopyClass,
+	Record<SelfServeCancellationReviewVariant, SelfServeCancellationConfirmCopy>
+> = {
+	...confirmCopyByFamily,
+	allAccessDigital: {
+		soft: allAccessSoftConfirmCopy,
+		hard: allAccessConfirmCopy,
+		hardWithCredit: allAccessConfirmCopy,
+	},
+	recurringContribution: {
+		soft: contributionConfirmCopy,
+		hard: contributionConfirmCopy,
+		hardWithCredit: contributionConfirmCopy,
+	},
+};
+
 export const getConfirmCopy = (
 	productDetail: ProductDetail | undefined,
 	variant: SelfServeCancellationReviewVariant,
 ): SelfServeCancellationConfirmCopy => {
-	if (isAllAccessDigitalCopy(productDetail)) {
-		return variant === 'soft'
-			? allAccessSoftConfirmCopy
-			: allAccessConfirmCopy;
-	}
-	if (isRecurringContributionCopy(productDetail)) {
-		return contributionConfirmCopy;
-	}
-	const family = productDetail
-		? getSelfServeCancellationCopyFamily(productDetail)
-		: 'guardianWeekly';
-	const copy = confirmCopyByFamily[family][variant];
+	const copyClass = copyClassFor(productDetail);
+	const copy = confirmCopyByClass[copyClass][variant];
 	const refundAmount = formatNextPaymentPrice(productDetail);
 	if (
 		!refundAmount ||
-		(family !== 'observerDelivery' &&
-			family !== 'observerSubscriptionCard') ||
+		!isObserverCopyFamily(copyClass) ||
 		variant === 'soft'
 	) {
 		return copy;
@@ -828,32 +929,38 @@ const contributionSuccessHeading = (productDetail: ProductDetail): string => {
 	return `Your ${period}support has been cancelled.`;
 };
 
+const defaultSuccessCopy = (): SelfServeCancellationSuccessCopy => successCopy;
+
+const successCopyFor: Record<
+	SelfServeCancellationCopyClass,
+	(
+		productDetail: ProductDetail | null | undefined,
+		mode?: SelfServeCancellationMode,
+	) => SelfServeCancellationSuccessCopy
+> = {
+	homeDelivery: defaultSuccessCopy,
+	voucher: defaultSuccessCopy,
+	subscriptionCard: defaultSuccessCopy,
+	guardianWeekly: defaultSuccessCopy,
+	allAccessDigital: (_productDetail, mode) =>
+		mode === 'soft' ? allAccessSoftSuccessCopy : allAccessHardSuccessCopy,
+	recurringContribution: (productDetail) =>
+		productDetail
+			? {
+					...successCopy,
+					heading: contributionSuccessHeading(productDetail),
+			  }
+			: successCopy,
+	observerDelivery: (_productDetail, mode) => observerSuccessCopy(mode),
+	observerSubscriptionCard: (_productDetail, mode) =>
+		observerSuccessCopy(mode),
+};
+
 export const getSuccessCopy = (
 	productDetail?: ProductDetail | null,
 	mode?: SelfServeCancellationMode,
-): SelfServeCancellationSuccessCopy => {
-	if (productDetail && isRecurringContributionCopy(productDetail)) {
-		return {
-			...successCopy,
-			heading: contributionSuccessHeading(productDetail),
-		};
-	}
-	if (productDetail && isAllAccessDigitalCopy(productDetail)) {
-		return mode === 'soft'
-			? allAccessSoftSuccessCopy
-			: allAccessHardSuccessCopy;
-	}
-	const family = productDetail
-		? getSelfServeCancellationCopyFamily(productDetail)
-		: 'guardianWeekly';
-	if (
-		family === 'observerDelivery' ||
-		family === 'observerSubscriptionCard'
-	) {
-		return observerSuccessCopy(mode);
-	}
-	return successCopy;
-};
+): SelfServeCancellationSuccessCopy =>
+	successCopyFor[copyClassFor(productDetail)](productDetail, mode);
 
 export const getProgressCopy = (
 	_productDetail?: ProductDetail | null,

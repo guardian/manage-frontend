@@ -26,7 +26,6 @@ import { ProgressStepper } from '../../shared/ProgressStepper';
 import { getUpdateCasePromise } from '../caseUpdate';
 import {
 	getAlternativesCopy,
-	getSelfServeCancellationCopyFamily,
 	pauseLinksToHolidayStop,
 } from './selfServeCancellationCopy';
 
@@ -238,12 +237,7 @@ export const SelfServeCancellationAlternatives = ({
 		(state) => state.productDetail,
 	);
 	const copy = getAlternativesCopy(productDetail);
-	const copyFamily = productDetail
-		? getSelfServeCancellationCopyFamily(productDetail)
-		: undefined;
-	const hidePauseGraphic =
-		copyFamily === 'observerDelivery' ||
-		copyFamily === 'observerSubscriptionCard';
+	const showPauseGraphic = copy.showPauseGraphic;
 	const pauseDestination = pauseLinksToHolidayStop(productDetail)
 		? `/suspend/${productType.urlPart}`
 		: NAV_LINKS.accountOverview.link;
@@ -310,12 +304,12 @@ export const SelfServeCancellationAlternatives = ({
 					<h3 css={pauseBannerHeadingCss}>{copy.pauseHeading}</h3>
 					<p
 						css={
-							hidePauseGraphic
-								? [
+							showPauseGraphic
+								? pauseBannerBodyCss
+								: [
 										pauseBannerBodyCss,
 										pauseBannerBodyFullWidthCss,
 								  ]
-								: pauseBannerBodyCss
 						}
 					>
 						{copy.pauseBody}
@@ -328,7 +322,7 @@ export const SelfServeCancellationAlternatives = ({
 						{copy.pauseCta}
 					</Button>
 				</div>
-				{!hidePauseGraphic && (
+				{showPauseGraphic && (
 					<picture css={pauseBannerGraphicCss}>
 						<source
 							srcSet={pauseBannerImageSrc.desktop}
