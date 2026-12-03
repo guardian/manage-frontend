@@ -14,10 +14,7 @@ import {
 	textSansBold24,
 	textSansBold28,
 } from '@guardian/source/foundations';
-import {
-	Button,
-	Spinner as ButtonSpinner,
-} from '@guardian/source/react-components';
+import { Button } from '@guardian/source/react-components';
 import { capitalize } from 'lodash';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -46,7 +43,7 @@ import { ProgressStepper } from '../../shared/ProgressStepper';
 import { useCancellationContext } from '../CancellationContainer';
 import { getProgressCopy } from './selfServeCancellationCopy';
 
-type OfferStatus = 'loading' | 'ready' | 'applying';
+type OfferStatus = 'loading' | 'ready';
 
 const stepperCss = css`
 	margin: ${space[5]}px 0 ${space[8]}px;
@@ -187,12 +184,6 @@ const termsCss = css`
 	margin-top: ${space[3]}px;
 `;
 
-const applyErrorCss = css`
-	${textSans17};
-	color: ${palette.news[400]};
-	margin: 0 0 ${space[4]}px;
-`;
-
 const heroImageSrc = {
 	mobile: 'https://media.guim.co.uk/63d17ee19313703129fbbeacceaafcd6d1cc1014/0_0_1404_716/500.png',
 	desktop:
@@ -230,12 +221,10 @@ export const SelfServeCancellationDiscountOffer = () => {
 	const selectedReasonId = useSelfServeCancellationStore(
 		(state) => state.selectedReasonId,
 	);
-	const caseId = useSelfServeCancellationStore((state) => state.caseId);
 	const [preview, setPreview] = useState<DiscountPreviewResponse | null>(
 		null,
 	);
 	const [status, setStatus] = useState<OfferStatus>('loading');
-	const [applyError, setApplyError] = useState(false);
 
 	const subscriptionId = productDetail.subscription.subscriptionId;
 
@@ -302,42 +291,6 @@ export const SelfServeCancellationDiscountOffer = () => {
 		selectedReasonId,
 		subscriptionId,
 	]);
-
-	const redeemOffer = async () => {
-		if (!preview || status === 'applying') {
-			return;
-		}
-		setApplyError(false);
-		setStatus('applying');
-		try {
-			const response = await fetchWithDefaultParameters(
-				'/api/discounts/apply-discount',
-				{
-					method: 'POST',
-					body: JSON.stringify({
-						subscriptionNumber: subscriptionId,
-					}),
-					headers: {
-						'Content-Type': 'application/json',
-					},
-				},
-			);
-			if (!response.ok) {
-				setStatus('ready');
-				setApplyError(true);
-				return;
-			}
-			navigate('../offer-confirmed', {
-				state: {
-					...preview,
-					caseId,
-				},
-			});
-		} catch {
-			setStatus('ready');
-			setApplyError(true);
-		}
-	};
 
 	if (status === 'loading' || !preview) {
 		return (
@@ -445,16 +398,10 @@ export const SelfServeCancellationDiscountOffer = () => {
 					)}
 					<Button
 						cssOverrides={offerButtonCss}
-						icon={
-							status === 'applying' ? (
-								<ButtonSpinner size="xsmall" />
-							) : undefined
-						}
-						iconSide="right"
-						disabled={status === 'applying'}
-						aria-disabled={status === 'applying' ? true : undefined}
 						onClick={() => {
-							void redeemOffer();
+							navigate('../offer-review', {
+								state: preview,
+							});
 						}}
 					>
 						Redeem your offer
@@ -471,11 +418,6 @@ export const SelfServeCancellationDiscountOffer = () => {
 					</div>
 				</div>
 			</div>
-			{applyError && (
-				<p role="alert" css={applyErrorCss}>
-					Something went wrong redeeming your offer. Please try again.
-				</p>
-			)}
 			<div css={cancelBtnHolderCss}>
 				<Button
 					cssOverrides={cancelButtonCss}

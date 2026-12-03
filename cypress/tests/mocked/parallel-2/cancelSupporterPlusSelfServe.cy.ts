@@ -134,8 +134,16 @@ describe('Cancel all-access digital self-serve', () => {
 		cy.wait('@preview_discount');
 
 		cy.findByRole('button', { name: 'Redeem your offer' }).click();
-		cy.wait('@apply_discount');
+		cy.get('@apply_discount.all').should('have.length', 0);
 
+		cy.findByRole('heading', { name: 'Your offer' }).should('exist');
+		cy.findByText('Two months of All-access digital for free').should(
+			'exist',
+		);
+		cy.findByRole('button', { name: 'Confirm your offer' }).click();
+
+		cy.wait('@apply_discount');
+		cy.wait('@create_case_in_salesforce');
 		cy.findByRole('heading', {
 			name: 'Thank you for choosing to stay with us',
 		}).should('exist');

@@ -1,8 +1,11 @@
 import type { StoryObj } from '@storybook/react';
 import { http, HttpResponse } from 'msw';
+import { Route } from 'react-router-dom';
 import { CancellationContainer } from '@/client/components/mma/cancel/CancellationContainer';
 import { CancellationReasonReview } from '@/client/components/mma/cancel/CancellationReasonReview';
 import { CancellationReasonSelection } from '@/client/components/mma/cancel/CancellationReasonSelection';
+import { SelfServeCancellationOfferConfirmed } from '@/client/components/mma/cancel/selfServeCancellation/selfServeCancellationOfferConfirmed';
+import { SelfServeCancellationOfferReview } from '@/client/components/mma/cancel/selfServeCancellation/selfServeCancellationOfferReview';
 import { ConfirmCancellation } from '@/client/components/mma/cancel/stages/ConfirmCancellation';
 import { ExecuteCancellation } from '@/client/components/mma/cancel/stages/ExecuteCancellation';
 import { toMembersDataApiResponse } from '@/client/fixtures/mdapiResponse';
@@ -168,8 +171,91 @@ export const discountOfferStory = (
 			http.post('/api/discounts/preview-discount', () =>
 				HttpResponse.json(preview),
 			),
+			http.post(
+				'/api/discounts/apply-discount',
+				() => new HttpResponse(null, { status: 200 }),
+			),
+			http.patch('/api/case/**', () =>
+				HttpResponse.json({ id: 'caseId' }),
+			),
 		],
 		...containerParameters(product),
+		reactRouter: {
+			...containerParameters(product).reactRouter,
+			location: '/cancel/support/review',
+			path: '/cancel/support',
+			storyPath: 'review',
+			routes: (
+				<>
+					<Route
+						path="offer-review"
+						element={<SelfServeCancellationOfferReview />}
+					/>
+					<Route
+						path="offer-confirmed"
+						element={<SelfServeCancellationOfferConfirmed />}
+					/>
+					<Route
+						path="confirm"
+						element={<div>Continue to cancel</div>}
+					/>
+				</>
+			),
+		},
+	},
+});
+
+export const offerReviewStory = (
+	product: SelfServeCancellationStoryProduct,
+	preview: DiscountPreviewResponse,
+	name: string,
+): StoryObj<typeof SelfServeCancellationOfferReview> => ({
+	name,
+	render: () => {
+		seedReader(product.productDetail);
+		return <SelfServeCancellationOfferReview />;
+	},
+	parameters: {
+		...containerParameters(product),
+		reactRouter: {
+			...containerParameters(product).reactRouter,
+			state: {
+				productDetail: product.productDetail,
+				...preview,
+			},
+		},
+	},
+});
+
+export const offerConfirmedStory = (
+	product: SelfServeCancellationStoryProduct,
+	preview: DiscountPreviewResponse,
+	name = 'Offer confirmed',
+): StoryObj<typeof SelfServeCancellationOfferConfirmed> => ({
+	name,
+	render: () => {
+		seedReader(product.productDetail);
+		useSelfServeCancellationStore.setState({
+			selectedReasonId: 'mma_editorial',
+			cancellationFeedback: '',
+			caseId: 'caseId',
+		});
+		return <SelfServeCancellationOfferConfirmed />;
+	},
+	parameters: {
+		msw: [
+			http.patch('/api/case/**', () =>
+				HttpResponse.json({ id: 'caseId' }),
+			),
+		],
+		...containerParameters(product),
+		reactRouter: {
+			...containerParameters(product).reactRouter,
+			state: {
+				productDetail: product.productDetail,
+				...preview,
+			},
+		},
 	},
 });
 

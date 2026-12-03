@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CancellationContext } from '@/client/components/mma/cancel/CancellationContainer';
 import type { OptionalCancellationReasonId } from '@/client/components/mma/cancel/cancellationReason';
@@ -69,8 +69,8 @@ const renderOffer = (
 							element={<div>Confirm step</div>}
 						/>
 						<Route
-							path="offer-confirmed"
-							element={<div>Offer confirmed</div>}
+							path="offer-review"
+							element={<div>Offer review</div>}
 						/>
 					</Route>
 					<Route path="/" element={<div>Account overview</div>} />
@@ -166,40 +166,19 @@ describe('SelfServeCancellationDiscountOffer', () => {
 		expect(screen.getByText('Account overview')).toBeInTheDocument();
 	});
 
-	it('applies the discount and shows the existing confirmation', async () => {
-		fetchMock
-			.mockResolvedValueOnce(jsonResponse(freeOffer))
-			.mockResolvedValueOnce(jsonResponse({}));
+	it('opens the offer review without applying the discount', async () => {
+		fetchMock.mockResolvedValue(jsonResponse(freeOffer));
 		renderOffer();
 
 		fireEvent.click(
 			await screen.findByRole('button', { name: 'Redeem your offer' }),
 		);
 
-		await waitFor(() => {
-			expect(screen.getByText('Offer confirmed')).toBeInTheDocument();
-		});
-		expect(fetchMock).toHaveBeenLastCalledWith(
-			'/api/discounts/apply-discount',
+		expect(await screen.findByText('Offer review')).toBeInTheDocument();
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/api/discounts/preview-discount',
 			expect.objectContaining({ method: 'POST' }),
 		);
-	});
-
-	it('keeps the offer on screen when applying the discount fails', async () => {
-		fetchMock
-			.mockResolvedValueOnce(jsonResponse(freeOffer))
-			.mockResolvedValueOnce(jsonResponse({}, false));
-		renderOffer();
-
-		fireEvent.click(
-			await screen.findByRole('button', { name: 'Redeem your offer' }),
-		);
-
-		expect(await screen.findByRole('alert')).toHaveTextContent(
-			'Something went wrong redeeming your offer. Please try again.',
-		);
-		expect(
-			screen.getByRole('button', { name: 'Redeem your offer' }),
-		).toBeInTheDocument();
 	});
 });

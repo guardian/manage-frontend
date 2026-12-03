@@ -7,6 +7,8 @@ import { PRODUCT_TYPES } from '@/shared/productTypes';
 import {
 	confirmedStory,
 	discountOfferStory,
+	offerConfirmedStory,
+	offerReviewStory,
 	reasonsStory,
 	reviewStory,
 	withReader,
@@ -48,6 +50,22 @@ export default {
 
 export const Reasons = reasonsStory(product);
 export const TwoMonthsFree = discountOfferStory(product, freeOffer);
+export const OfferReview = offerReviewStory(
+	product,
+	freeOffer,
+	'Offer review, two months free',
+);
+export const OfferReviewPercentage = offerReviewStory(
+	product,
+	percentageOffer,
+	'Offer review, percentage',
+);
+export const OfferConfirmed = offerConfirmedStory(product, freeOffer);
+export const OfferConfirmedPercentage = offerConfirmedStory(
+	product,
+	percentageOffer,
+	'Offer confirmed, percentage',
+);
 export const PercentageOff = discountOfferStory(
 	product,
 	percentageOffer,
