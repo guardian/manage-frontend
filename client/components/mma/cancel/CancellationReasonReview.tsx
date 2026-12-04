@@ -11,6 +11,7 @@ import {
 	Spinner,
 	SvgArrowRightStraight,
 } from '@guardian/source/react-components';
+import * as Sentry from '@sentry/browser';
 import type { ChangeEvent, FC } from 'react';
 import { useContext, useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
@@ -72,7 +73,10 @@ import {
 import { CaseUpdateAsyncLoader, getUpdateCasePromise } from './caseUpdate';
 import { ContributionsCancellationFlowFinancialSaveAttempt } from './contributions/ContributionsCancellationFlowFinancialSaveAttempt';
 import { SelfServeCancellationAlternatives } from './selfServeCancellation/selfServeCancellationAlternatives';
+import { SelfServeCancellationContributionSave } from './selfServeCancellation/selfServeCancellationContributionSave';
 import { getProgressCopy } from './selfServeCancellation/selfServeCancellationCopy';
+import { SelfServeCancellationDigitalPlusOffer } from './selfServeCancellation/selfServeCancellationDigitalPlusOffer';
+import { SelfServeCancellationDiscountOffer } from './selfServeCancellation/selfServeCancellationDiscountOffer';
 import { isSelfServeCancellationJourneyEnabled } from './selfServeCancellation/selfServeCancellationFeature';
 
 const getPatchUpdateCaseFunc =
@@ -665,6 +669,41 @@ const ValidatedCancellationReasonReview = ({
 		}
 	}, [isSelfServeCancellation, pageTitleContext]);
 
+	const isContribution = productType.productType === 'contributions';
+	const subscriptionId = productDetail.subscription.subscriptionId;
+	const isTestUser = productDetail.isTestUser;
+
+	useEffect(() => {
+		if (!isContribution) {
+			return;
+		}
+		// The preview result isn't used by the journey yet, so a failure is
+		// reported but never blocks the user from continuing to cancel.
+		(async () => {
+			try {
+				const response = await fetchWithDefaultParameters(
+					`/api/subscriptions/${subscriptionId}/preview-cancellation`,
+					{
+						method: 'POST',
+						// the api requires a body and rejects any unknown keys
+						body: JSON.stringify({}),
+						headers: {
+							'Content-Type': 'application/json',
+							[MDA_TEST_USER_HEADER]: `${isTestUser}`,
+						},
+					},
+				);
+				if (!response.ok) {
+					Sentry.captureMessage(
+						`Cancellation preview failed with status ${response.status}`,
+					);
+				}
+			} catch (error) {
+				Sentry.captureException(error);
+			}
+		})();
+	}, [isContribution, subscriptionId, isTestUser]);
+
 	const displayedReasonId =
 		selectedReasonId === 'mma_cancellation_default'
 			? 'mma_other'
@@ -806,6 +845,24 @@ const ValidatedCancellationReasonReview = ({
 		(featureSwitches.contributionCancellationPause &&
 			productType.productType === 'contributions');
 
+	const selfServeCancellationStep = () => {
+		if (productType.productType === 'supporterplus') {
+			return <SelfServeCancellationDiscountOffer />;
+		}
+		if (productType.productType === 'digipack') {
+			return <SelfServeCancellationDigitalPlusOffer />;
+		}
+		if (productType.productType === 'contributions') {
+			return <SelfServeCancellationContributionSave />;
+		}
+		return (
+			<SelfServeCancellationAlternatives
+				productType={productType}
+				isTestUser={productDetail.isTestUser}
+			/>
+		);
+	};
+
 	return (
 		<>
 			{!isSelfServeCancellation && (
@@ -848,10 +905,7 @@ const ValidatedCancellationReasonReview = ({
 						/>
 					)
 				) : isSelfServeCancellation ? (
-					<SelfServeCancellationAlternatives
-						productType={productType}
-						isTestUser={productDetail.isTestUser}
-					/>
+					selfServeCancellationStep()
 				) : (
 					<>
 						<Heading

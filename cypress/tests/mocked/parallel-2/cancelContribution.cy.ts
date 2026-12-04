@@ -84,8 +84,14 @@ describe('Cancel contribution', () => {
 			body: { cancellationEffectiveDate: '2022-02-05' },
 		}).as('get_cancellation_date');
 
-		cy.intercept('POST', 'api/cancel/**', {
+		cy.intercept('POST', '/api/subscriptions/*/preview-cancellation', {
 			statusCode: 200,
+			body: { type: 'immediate', willRefund: false },
+		}).as('preview_cancellation');
+
+		cy.intercept('POST', '/api/subscriptions/*/cancel', {
+			statusCode: 200,
+			body: { type: 'immediate', willRefund: false },
 		}).as('cancel_contribution');
 	});
 
@@ -179,6 +185,44 @@ describe('Cancel contribution', () => {
 		cy.findByRole('button', { name: 'Continue to cancel' }).click();
 
 		cy.wait('@get_case');
+		cy.wait('@preview_cancellation')
+			.its('request.body')
+			.should('deep.equal', {});
+
+		cy.findByRole('button', { name: 'Continue to cancellation' }).click();
+		cy.findByRole('button', { name: 'Confirm cancellation' }).click();
+
+		cy.wait('@create_case_in_salesforce');
+		cy.wait('@cancel_contribution')
+			.its('request.body')
+			.should('deep.equal', { reason: 'mma_editorial' });
+		cy.wait('@new_product_detail');
+
+		cy.findByRole('heading', {
+			name: 'Your monthly support has been cancelled',
+		});
+
+		cy.get('@create_case_in_salesforce.all').should('have.length', 1);
+		cy.get('@cancel_contribution.all').should('have.length', 1);
+		cy.get('@get_cancellation_date.all').should('have.length', 0);
+	});
+
+	it('cancels contribution when the cancellation preview fails', () => {
+		cy.intercept('POST', '/api/subscriptions/*/preview-cancellation', {
+			statusCode: 400,
+			body: { message: 'Subscription is already cancelled' },
+		}).as('preview_cancellation');
+
+		setupCancellation();
+		cy.findByRole('radio', {
+			name: 'I am unhappy with some editorial decisions',
+		}).click();
+		cy.findByRole('button', { name: 'Continue to cancel' }).click();
+
+		cy.wait('@get_case');
+		cy.wait('@preview_cancellation')
+			.its('response.statusCode')
+			.should('equal', 400);
 
 		cy.findByRole('button', { name: 'Continue to cancellation' }).click();
 		cy.findByRole('button', { name: 'Confirm cancellation' }).click();
@@ -191,9 +235,7 @@ describe('Cancel contribution', () => {
 			name: 'Your monthly support has been cancelled',
 		});
 
-		cy.get('@create_case_in_salesforce.all').should('have.length', 1);
 		cy.get('@cancel_contribution.all').should('have.length', 1);
-		cy.get('@get_cancellation_date.all').should('have.length', 0);
 	});
 
 	it('does not cancel contribution, case api call returns 500', () => {

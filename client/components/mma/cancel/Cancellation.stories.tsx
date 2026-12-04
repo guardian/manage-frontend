@@ -37,6 +37,19 @@ contributionWithSortedReasons.cancellation!.reasons?.sort((a, b) =>
 	a.reasonId.localeCompare(b.reasonId),
 );
 
+// recurring contributions preview and cancel via the cancellation-api
+const cancellationApiResponse = { type: 'immediate', willRefund: false };
+
+const previewContributionCancellationHandler = http.post(
+	'/api/subscriptions/:subscriptionName/preview-cancellation',
+	() => HttpResponse.json(cancellationApiResponse),
+);
+
+const cancelContributionHandler = http.post(
+	'/api/subscriptions/:subscriptionName/cancel',
+	() => HttpResponse.json(cancellationApiResponse),
+);
+
 export default {
 	title: 'Pages/Cancellation',
 	component: CancellationContainer,
@@ -94,6 +107,7 @@ export const Review: StoryObj<typeof CancellationContainer> = {
 			http.post('/api/case', () => {
 				return HttpResponse.json({ id: 'caseId' });
 			}),
+			previewContributionCancellationHandler,
 		],
 		reactRouter: {
 			state: {
@@ -120,6 +134,7 @@ export const ReviewWithReduceAmount: StoryObj<typeof CancellationContainer> = {
 			http.post('/api/case', () => {
 				return HttpResponse.json({ id: 'caseId' });
 			}),
+			previewContributionCancellationHandler,
 		],
 		reactRouter: {
 			state: {
@@ -684,11 +699,7 @@ export const ConfirmationContribution: StoryObj<typeof ExecuteCancellation> = {
 					toMembersDataApiResponse(contributionCancelled()),
 				);
 			}),
-			http.post('/api/cancel/**', () => {
-				return new HttpResponse(null, {
-					status: 201,
-				});
-			}),
+			cancelContributionHandler,
 		],
 		reactRouter: {
 			state: {
@@ -723,11 +734,7 @@ export const ConfirmationContributionWithPause: StoryObj<
 					toMembersDataApiResponse(contributionCancelled()),
 				);
 			}),
-			http.post('/api/cancel/**', () => {
-				return new HttpResponse(null, {
-					status: 201,
-				});
-			}),
+			cancelContributionHandler,
 		],
 		reactRouter: {
 			state: {

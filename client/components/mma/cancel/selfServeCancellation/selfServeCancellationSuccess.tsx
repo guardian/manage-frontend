@@ -14,7 +14,11 @@ import {
 import { LinkButton } from '@guardian/source/react-components';
 import { useAccountStore } from '@/client/stores/AccountStore';
 import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancellationStore';
-import { cancellationFormatDate } from '@/shared/dates';
+import {
+	cancellationFormatDate,
+	DATE_FNS_LONG_OUTPUT_FORMAT,
+	DATE_FNS_SHORT_OUTPUT_FORMAT,
+} from '@/shared/dates';
 import type { ProductDetail } from '../../../../../shared/productResponse';
 import type { ProductType } from '../../../../../shared/productTypes';
 import { getSuccessCopy } from './selfServeCancellationCopy';
@@ -110,7 +114,12 @@ export const SelfServeCancellationSuccess = ({
 		cancellationMode === 'soft' &&
 		cancellationEffectiveDate &&
 		cancellationEffectiveDate !== 'now'
-			? cancellationFormatDate(cancellationEffectiveDate)
+			? cancellationFormatDate(
+					cancellationEffectiveDate,
+					copy.effectiveOnDate
+						? DATE_FNS_LONG_OUTPUT_FORMAT
+						: DATE_FNS_SHORT_OUTPUT_FORMAT,
+			  )
 			: copy.fallbackCancellationDate;
 	const confirmationEmail = user?.email || copy.fallbackEmail;
 
@@ -134,6 +143,8 @@ export const SelfServeCancellationSuccess = ({
 					<p>
 						{cancellationMode === 'hard' ? (
 							copy.effectiveImmediately
+						) : copy.effectiveOnDate ? (
+							copy.effectiveOnDate(cancellationDate)
 						) : (
 							<>
 								{copy.effectiveLeadIn}{' '}

@@ -568,6 +568,7 @@ export const PRODUCT_TYPES: Record<ProductTypeKeys, ProductType> = {
 			swapFeedbackAndContactUs: true,
 			shouldHideThrasher: true,
 			shouldShowReminder: true,
+			usesSelfServeCancellationFlow: true,
 		},
 	},
 	// FIXME: DEPRECATED: once Braze templates have been updated to use voucher/homedelivery, then replace with redirect to /subscriptions for anything with 'paper' in the URL
@@ -834,6 +835,7 @@ export const PRODUCT_TYPES: Record<ProductTypeKeys, ProductType> = {
 			reasons: CANCELLATION_REASONS.digipack,
 			sfCaseProduct: 'Digital Pack Subscriptions',
 			startPageBody: digipackCancellationFlowStart,
+			usesSelfServeCancellationFlow: true,
 			summaryReasonSpecificPara: () => undefined,
 			onlyShowSupportSectionIfAlternateText: false,
 			alternateSupportButtonText: () => undefined,
@@ -871,6 +873,7 @@ export const PRODUCT_TYPES: Record<ProductTypeKeys, ProductType> = {
 			alternateSupportButtonUrlSuffix: () => undefined,
 			swapFeedbackAndContactUs: true,
 			shouldHideThrasher: true,
+			usesSelfServeCancellationFlow: true,
 		},
 	},
 	guardianpatron: {

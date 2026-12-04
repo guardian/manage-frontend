@@ -8,11 +8,19 @@ import { isProduct } from '../../../shared/productResponse';
 import type { ProductType } from '../../../shared/productTypes';
 import type { CancellationDateResponse } from '../../components/mma/cancel/cancellationDateResponse';
 import { cancellationDateFetcher } from '../../components/mma/cancel/cancellationDateResponse';
+import { usesImmediateSelfServeCancellation } from '../../components/mma/cancel/selfServeCancellation/selfServeCancellationFeature';
 import { cancellationModeFromEffectiveDate } from '../../components/mma/cancel/selfServeCancellation/selfServeCancellationTiming';
 import { JsonResponseHandler } from '../../components/mma/shared/asyncComponents/DefaultApiResponseHandler';
 import { useAccountStore } from '../../stores/AccountStore';
 import { useSelfServeCancellationStore } from '../../stores/SelfServeCancellationStore';
 import { createProductDetailFetcher } from '../productUtils';
+
+const setImmediateCancellationTiming = () => {
+	useSelfServeCancellationStore.getState().setCancellationTiming({
+		cancellationMode: 'hard',
+		cancellationEffectiveDate: 'now',
+	});
+};
 
 const resolveCancellationTiming = async (
 	subscriptionId: string,
@@ -127,7 +135,11 @@ export const useSelfServeCancellationLoader = ({
 				setProductDetail(routerProductDetail);
 				resetJourneyState();
 				hydratedSubscriptionId.current = routeSubscriptionId;
-				loadTiming(routeSubscriptionId);
+				if (usesImmediateSelfServeCancellation(productType)) {
+					setImmediateCancellationTiming();
+				} else {
+					loadTiming(routeSubscriptionId);
+				}
 			} else if (storeSubscriptionId !== routeSubscriptionId) {
 				setProductDetail(routerProductDetail);
 			}
@@ -168,14 +180,23 @@ export const useSelfServeCancellationLoader = ({
 				resetJourneyState();
 				hydratedSubscriptionId.current =
 					activeProducts[0].subscription.subscriptionId;
-				const timingLoaded = await resolveCancellationTiming(
-					activeProducts[0].subscription.subscriptionId,
-				);
-				setState({
-					isLoading: false,
-					shouldRedirect: false,
-					hasTimingError: !timingLoaded,
-				});
+				if (usesImmediateSelfServeCancellation(productType)) {
+					setImmediateCancellationTiming();
+					setState({
+						isLoading: false,
+						shouldRedirect: false,
+						hasTimingError: false,
+					});
+				} else {
+					const timingLoaded = await resolveCancellationTiming(
+						activeProducts[0].subscription.subscriptionId,
+					);
+					setState({
+						isLoading: false,
+						shouldRedirect: false,
+						hasTimingError: !timingLoaded,
+					});
+				}
 			} catch (error) {
 				Sentry.captureException(
 					error instanceof Error
@@ -197,6 +218,7 @@ export const useSelfServeCancellationLoader = ({
 
 		void loadPrintProduct();
 	}, [
+		productType,
 		productType.allProductsProductTypeFilterString,
 		productType.productType,
 		productDetail,
@@ -220,6 +242,10 @@ export const useSelfServeCancellationLoader = ({
 
 	const subscriptionId = productDetail?.subscription.subscriptionId;
 	const retryTiming = () => {
+		if (usesImmediateSelfServeCancellation(productType)) {
+			setImmediateCancellationTiming();
+			return;
+		}
 		if (subscriptionId) {
 			loadTiming(subscriptionId);
 		}
