@@ -13,8 +13,9 @@ const unitedKingdomCountries = new Set(['united kingdom', 'uk']);
 // journey: which screen set to render before the feature param is on.
 // membersDataAllowed: when selfServiceCancellation.isAllowed stops blocking.
 // timing: whether the loader calls the cancellation-date endpoint.
-// These match for all-access digital and recurring contributions today, and
-// stay separate so a later product can take one without the other.
+// These match for all-access digital, Digital Plus, and recurring
+// contributions today, and stay separate so a later product can take one
+// without the other.
 type JourneyRollout = 'flag' | 'liveOutsideUk';
 type MembersDataRollout = 'ignore' | 'untilFlag' | 'ignoreOutsideUk';
 type TimingRollout = 'immediate' | 'effectiveDate';
@@ -27,6 +28,9 @@ interface SelfServeCancellationRollout {
 
 export const isAllAccessDigitalProduct = (productType: ProductType): boolean =>
 	productType.productType === 'supporterplus';
+
+export const isDigitalPlusProduct = (productType: ProductType): boolean =>
+	productType.productType === 'digipack';
 
 export const isRecurringContributionProduct = (
 	productType: ProductType,
@@ -53,14 +57,16 @@ const guardianWeeklyRollout: SelfServeCancellationRollout = {
 const hasSelfServeCancellationFlow = (productType: ProductType): boolean =>
 	!!productType.cancellation?.usesSelfServeCancellationFlow;
 
-// All-access digital and recurring contributions are recognised from the
-// product type alone. Callers ask about their timing before the cancellation
-// config is present, so that classification cannot wait for the flow flag.
+// All-access digital, Digital Plus, and recurring contributions are
+// recognised from the product type alone. Callers ask about their timing
+// before the cancellation config is present, so that classification cannot
+// wait for the flow flag.
 const rolloutFor = (
 	productType: ProductType,
 ): SelfServeCancellationRollout | null => {
 	if (
 		isAllAccessDigitalProduct(productType) ||
+		isDigitalPlusProduct(productType) ||
 		isRecurringContributionProduct(productType)
 	) {
 		return digitalRollout;

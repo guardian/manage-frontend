@@ -28,6 +28,8 @@ import {
 	useCancellationContext,
 } from '../CancellationContainer';
 import { getUpdateCasePromise } from '../caseUpdate';
+import { SelfServeCancellationDigitalPlusOfferConfirmed } from './selfServeCancellationDigitalPlusOfferConfirmed';
+import { isDigitalPlusProduct } from './selfServeCancellationFeature';
 
 const standfirstCss = css`
 	${textEgyptian17};
@@ -167,7 +169,11 @@ export const SelfServeCancellationOfferConfirmed = () => {
 		if (!routerState) {
 			return;
 		}
-		pageTitleContext.setPageTitle?.('Confirmation');
+		pageTitleContext.setPageTitle?.(
+			isDigitalPlusProduct(productType)
+				? 'Your subscription'
+				: 'Confirmation',
+		);
 		if (hasSavedOffer.current) {
 			return;
 		}
@@ -177,10 +183,19 @@ export const SelfServeCancellationOfferConfirmed = () => {
 			Description: 'User took offer instead of cancelling',
 			Subject: `Online Cancellation Save Discount - Free for ${routerState.upToPeriods} ${routerState.upToPeriodsType}`,
 		});
-	}, [pageTitleContext, productDetail.isTestUser, routerState]);
+	}, [pageTitleContext, productDetail.isTestUser, productType, routerState]);
 
 	if (!routerState) {
 		return <Navigate to="../review" replace />;
+	}
+
+	if (isDigitalPlusProduct(productType)) {
+		return (
+			<SelfServeCancellationDigitalPlusOfferConfirmed
+				preview={routerState}
+				productDetail={productDetail}
+			/>
+		);
 	}
 
 	const offerIsPercentage = routerState.discountPercentage < 100;

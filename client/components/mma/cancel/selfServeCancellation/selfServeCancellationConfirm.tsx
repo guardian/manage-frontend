@@ -26,11 +26,7 @@ import type { ProductDetail } from '../../../../../shared/productResponse';
 import type { ProductTypeWithCancellationFlow } from '../../../../../shared/productTypes';
 import { ProgressStepper } from '../../shared/ProgressStepper';
 import type { OptionalCancellationReasonId } from '../cancellationReason';
-import {
-	getConfirmCopy,
-	isRecurringContributionCopy,
-	reviewVariantFor,
-} from './selfServeCancellationCopy';
+import { getConfirmCopy, reviewVariantFor } from './selfServeCancellationCopy';
 
 interface SelfServeCancellationConfirmProps {
 	productDetail: ProductDetail;
@@ -139,9 +135,10 @@ export const SelfServeCancellationConfirm = ({
 	const supporterFirstName = user?.firstName || fallbackFirstName;
 	const hasOutstandingCredit =
 		(holidayStops?.length ?? 0) > 0 || (deliveryCredits?.length ?? 0) > 0;
-	const reviewVariant = isRecurringContributionCopy(productDetail)
-		? 'hard'
-		: reviewVariantFor(cancellationMode, hasOutstandingCredit);
+	const reviewVariant = reviewVariantFor(
+		cancellationMode,
+		hasOutstandingCredit,
+	);
 	const copy = getConfirmCopy(productDetail, reviewVariant);
 	const endDateBeforeBody = copy.endDatePosition === 'before';
 	const subscriptionEndDate =

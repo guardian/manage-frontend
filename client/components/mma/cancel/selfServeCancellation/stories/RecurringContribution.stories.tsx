@@ -27,4 +27,5 @@ export default {
 } as Meta<typeof CancellationContainer>;
 
 export const Reasons = reasonsStory(product);
-export const Confirm = reviewStory(product, 'hard');
+export const ConfirmSoft = reviewStory(product, 'soft');
+export const ConfirmHard = reviewStory(product, 'hard');

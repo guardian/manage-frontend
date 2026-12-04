@@ -18,6 +18,7 @@ export type SelfServeCancellationCopyFamily =
 type SelfServeCancellationCopyClass =
 	| SelfServeCancellationCopyFamily
 	| 'allAccessDigital'
+	| 'digitalPlus'
 	| 'recurringContribution';
 
 export type SelfServeCancellationContactRegion =
@@ -227,12 +228,12 @@ const retainBenefits =
 const reasonPickerCopy: SelfServeCancellationReasonPickerCopy = {
 	pageTitle: 'Manage subscription',
 	previous: 'Previous',
-	title: "We're sorry to see you go.",
+	title: "We're sorry to see you go",
 	introBeforeEmphasis:
 		'As a reader-funded organisation, we rely on the generous support from those who are in a position to pay for news.',
 	introEmphasis:
 		"Would you mind taking a moment to tell us why you'd like to cancel?",
-	reasonHeading: 'Please select a reason for cancelling:',
+	reasonHeading: 'Please select a reason for cancelling',
 	feedbackPrompt:
 		'Help us improve by sharing more detail (please do not share any personal data)',
 	skipToCancel: 'Skip to cancel',
@@ -796,31 +797,48 @@ export const getAlternativesCopy = (
 };
 
 const allAccessProductName = 'all-access digital';
+const digitalPlusProductName = 'Digital plus';
 
-const allAccessSoftConfirmCopy: SelfServeCancellationConfirmCopy = {
+const digitalSoftConfirmCopy = (
+	productName: string,
+): SelfServeCancellationConfirmCopy => ({
 	previous: 'Previous',
 	title: softGoodbyeTitle,
 	endDatePosition: 'after',
 	supportParagraph:
 		"Your continued support has ensured our independent journalism remains open to all. We couldn't do what we do without you. We hope you'll consider staying with us.",
 	confirmCancellationBody: () =>
-		immediateCancellation(`${allAccessProductName} subscription`),
+		immediateCancellation(`${productName} subscription`),
 	subscriptionEndsOn: (subscriptionEndDate) =>
 		`Your subscription will end on ${subscriptionEndDate}.`,
 	subscriptionEndsImmediately: 'Your subscription will end immediately.',
 	detailParagraphs: () => [retainBenefits],
 	confirmCta: 'Confirm cancellation',
+});
+
+const digitalConfirmCopy = (
+	productName: string,
+): Record<
+	SelfServeCancellationReviewVariant,
+	SelfServeCancellationConfirmCopy
+> => {
+	const hard: SelfServeCancellationConfirmCopy = {
+		...digitalSoftConfirmCopy(productName),
+		detailParagraphs: () => [
+			'As you are cancelling within a cooling-off period, your last payment will be fully refunded. Please allow up to five working days for it to reach you.',
+		],
+	};
+	return {
+		soft: digitalSoftConfirmCopy(productName),
+		hard,
+		hardWithCredit: hard,
+	};
 };
 
-const allAccessConfirmCopy: SelfServeCancellationConfirmCopy = {
-	...allAccessSoftConfirmCopy,
-	detailParagraphs: () => [
-		'As you are cancelling within a cooling-off period, your last payment will be fully refunded. Please allow up to five working days for it to reach you.',
-	],
-};
-
-const allAccessSoftSuccessCopy: SelfServeCancellationSuccessCopy = {
-	heading: `Your subscription to ${allAccessProductName} has been cancelled`,
+const digitalSoftSuccessCopy = (
+	productName: string,
+): SelfServeCancellationSuccessCopy => ({
+	heading: `Your subscription to ${productName} has been cancelled`,
 	effectiveLeadIn:
 		'This cancellation will take effect at the end of your current billing period, on',
 	effectiveImmediately: 'Cancellation will take effect immediately.',
@@ -836,14 +854,24 @@ const allAccessSoftSuccessCopy: SelfServeCancellationSuccessCopy = {
 	fallbackSupporterName: 'supporter',
 	fallbackCancellationDate: 'the end of your current billing period',
 	fallbackEmail: 'your registered email address',
-};
+});
 
-const allAccessHardSuccessCopy: SelfServeCancellationSuccessCopy = {
-	...allAccessSoftSuccessCopy,
-	heading: `Your subscription to ${allAccessProductName} has been cancelled.`,
-	effectiveImmediately:
-		'This cancellation will take effect immediately. Your last payment will be fully refunded. Please allow up to five working days for it to reach you.',
-};
+const digitalSuccessCopy =
+	(productName: string) =>
+	(
+		_productDetail: ProductDetail | null | undefined,
+		mode?: SelfServeCancellationMode,
+	): SelfServeCancellationSuccessCopy => {
+		if (mode === 'soft') {
+			return digitalSoftSuccessCopy(productName);
+		}
+		return {
+			...digitalSoftSuccessCopy(productName),
+			heading: `Your subscription to ${productName} has been cancelled.`,
+			effectiveImmediately:
+				'This cancellation will take effect immediately. Your last payment will be fully refunded. Please allow up to five working days for it to reach you.',
+		};
+	};
 
 const contributionConfirmCopy: SelfServeCancellationConfirmCopy = {
 	previous: 'Previous',
@@ -852,17 +880,26 @@ const contributionConfirmCopy: SelfServeCancellationConfirmCopy = {
 	supportParagraph: hardSupportParagraph,
 	confirmCancellationBody: () =>
 		immediateCancellation('recurring contribution'),
-	subscriptionEndsOn: () =>
-		'This is immediate and you will not be charged again.',
+	subscriptionEndsOn: (subscriptionEndDate) =>
+		`Your support will end on ${subscriptionEndDate}.`,
 	subscriptionEndsImmediately:
 		'This is immediate and you will not be charged again.',
-	detailParagraphs: () => [],
+	detailParagraphs: () => ['Until then, you will not be charged again.'],
 	confirmCta: 'Confirm cancellation',
+};
+
+const contributionHardConfirmCopy: SelfServeCancellationConfirmCopy = {
+	...contributionConfirmCopy,
+	detailParagraphs: () => [],
 };
 
 export const isAllAccessDigitalCopy = (
 	productDetail?: ProductDetail | null,
 ): boolean => productDetail?.mmaProductKey === 'Supporter Plus';
+
+export const isDigitalPlusCopy = (
+	productDetail?: ProductDetail | null,
+): boolean => productDetail?.mmaProductKey === 'Digital Pack';
 
 export const isRecurringContributionCopy = (
 	productDetail?: ProductDetail | null,
@@ -873,6 +910,9 @@ const copyClassFor = (
 ): SelfServeCancellationCopyClass => {
 	if (isAllAccessDigitalCopy(productDetail)) {
 		return 'allAccessDigital';
+	}
+	if (isDigitalPlusCopy(productDetail)) {
+		return 'digitalPlus';
 	}
 	if (isRecurringContributionCopy(productDetail)) {
 		return 'recurringContribution';
@@ -888,15 +928,12 @@ const confirmCopyByClass: Record<
 	Record<SelfServeCancellationReviewVariant, SelfServeCancellationConfirmCopy>
 > = {
 	...confirmCopyByFamily,
-	allAccessDigital: {
-		soft: allAccessSoftConfirmCopy,
-		hard: allAccessConfirmCopy,
-		hardWithCredit: allAccessConfirmCopy,
-	},
+	allAccessDigital: digitalConfirmCopy(allAccessProductName),
+	digitalPlus: digitalConfirmCopy(digitalPlusProductName),
 	recurringContribution: {
 		soft: contributionConfirmCopy,
-		hard: contributionConfirmCopy,
-		hardWithCredit: contributionConfirmCopy,
+		hard: contributionHardConfirmCopy,
+		hardWithCredit: contributionHardConfirmCopy,
 	},
 };
 
@@ -942,8 +979,8 @@ const successCopyFor: Record<
 	voucher: defaultSuccessCopy,
 	subscriptionCard: defaultSuccessCopy,
 	guardianWeekly: defaultSuccessCopy,
-	allAccessDigital: (_productDetail, mode) =>
-		mode === 'soft' ? allAccessSoftSuccessCopy : allAccessHardSuccessCopy,
+	allAccessDigital: digitalSuccessCopy(allAccessProductName),
+	digitalPlus: digitalSuccessCopy(digitalPlusProductName),
 	recurringContribution: (productDetail) =>
 		productDetail
 			? {

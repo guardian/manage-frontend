@@ -182,8 +182,8 @@ export const discountOfferStory = (
 		...containerParameters(product),
 		reactRouter: {
 			...containerParameters(product).reactRouter,
-			location: '/cancel/support/review',
-			path: '/cancel/support',
+			location: `/cancel/${product.productType.urlPart}/review`,
+			path: `/cancel/${product.productType.urlPart}`,
 			storyPath: 'review',
 			routes: (
 				<>

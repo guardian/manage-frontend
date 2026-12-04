@@ -3,7 +3,13 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CancellationContext } from '@/client/components/mma/cancel/CancellationContainer';
 import { SelfServeCancellationOfferConfirmed } from '@/client/components/mma/cancel/selfServeCancellation/selfServeCancellationOfferConfirmed';
-import { supporterPlus } from '@/client/fixtures/productBuilder/testProducts';
+import { toMembersDataApiResponse } from '@/client/fixtures/mdapiResponse';
+import { ProductBuilder } from '@/client/fixtures/productBuilder/productBuilder';
+import {
+	digitalPackPaidByDirectDebit,
+	supporterPlus,
+} from '@/client/fixtures/productBuilder/testProducts';
+import { useAccountStore } from '@/client/stores/AccountStore';
 import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancellationStore';
 import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
 import { fetchWithDefaultParameters } from '@/client/utilities/fetch';
@@ -158,6 +164,142 @@ describe('SelfServeCancellationOfferConfirmed', () => {
 		);
 
 		expect(screen.getByText('Account overview')).toBeInTheDocument();
+	});
+
+	it('shows the Digital Plus thank you for a monthly offer', async () => {
+		const productDetail = new ProductBuilder(digitalPackPaidByDirectDebit())
+			.withBillingPeriod('month')
+			.getProductDetailObject();
+		useAccountStore
+			.getState()
+			.setMdapiResponse(toMembersDataApiResponse(productDetail));
+
+		render(
+			<MemoryRouter
+				initialEntries={[
+					{
+						pathname: '/cancel/digital/offer-confirmed',
+						state: {
+							...percentageOffer,
+							upToPeriodsType: 'month',
+							nonDiscountedPayments: [
+								{ date: '2027-03-01', amount: 12 },
+							],
+						},
+					},
+				]}
+			>
+				<CancellationContext.Provider
+					value={{
+						productDetail,
+						productType:
+							PRODUCT_TYPES.digipack as ProductTypeWithCancellationFlow,
+					}}
+				>
+					<Routes>
+						<Route path="/cancel/digital">
+							<Route
+								path="offer-confirmed"
+								element={
+									<SelfServeCancellationOfferConfirmed />
+								}
+							/>
+						</Route>
+						<Route path="/" element={<div>Account overview</div>} />
+					</Routes>
+				</CancellationContext.Provider>
+			</MemoryRouter>,
+		);
+
+		expect(
+			screen.getByRole('heading', {
+				name: 'Thank you for choosing to stay with us',
+			}),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				'Your support will continue to power our independent journalism.',
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				'We have sent you a discount confirmation to test@test.com',
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText('25% discount for 3 months'),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				'You will pay £7.50 per month for 3 months, then £12 per month',
+			),
+		).toBeInTheDocument();
+		expect(screen.getByText('Your billing date')).toBeInTheDocument();
+		expect(screen.getByText('27 November 2021')).toBeInTheDocument();
+		expect(
+			screen.queryByText('What happens next?'),
+		).not.toBeInTheDocument();
+
+		fireEvent.click(
+			screen.getByRole('link', { name: 'Back to Account overview' }),
+		);
+		expect(screen.getByText('Account overview')).toBeInTheDocument();
+
+		await waitFor(() => {
+			expect(fetchMock).toHaveBeenCalled();
+		});
+	});
+
+	it('shows the yearly Digital Plus price without a period on the discounted amount', () => {
+		const productDetail = digitalPackPaidByDirectDebit();
+		useAccountStore
+			.getState()
+			.setMdapiResponse(toMembersDataApiResponse(productDetail));
+
+		render(
+			<MemoryRouter
+				initialEntries={[
+					{
+						pathname: '/cancel/digital/offer-confirmed',
+						state: {
+							discountedPrice: 111.75,
+							discountPercentage: 25,
+							upToPeriods: 12,
+							upToPeriodsType: 'month',
+							firstDiscountedPaymentDate: '2026-12-01',
+							nextNonDiscountedPaymentDate: '2027-12-01',
+							nonDiscountedPayments: [
+								{ date: '2027-12-01', amount: 149 },
+							],
+						},
+					},
+				]}
+			>
+				<CancellationContext.Provider
+					value={{
+						productDetail,
+						productType:
+							PRODUCT_TYPES.digipack as ProductTypeWithCancellationFlow,
+					}}
+				>
+					<Routes>
+						<Route
+							path="/cancel/digital/offer-confirmed"
+							element={<SelfServeCancellationOfferConfirmed />}
+						/>
+					</Routes>
+				</CancellationContext.Provider>
+			</MemoryRouter>,
+		);
+
+		expect(
+			screen.getByText('25% discount for 12 months'),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				'You will pay £111.75 for the next 12 months, then £149 per year',
+			),
+		).toBeInTheDocument();
 	});
 
 	it('returns to the discount offer when the preview is missing', () => {

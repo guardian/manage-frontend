@@ -75,6 +75,7 @@ import { ContributionsCancellationFlowFinancialSaveAttempt } from './contributio
 import { SelfServeCancellationAlternatives } from './selfServeCancellation/selfServeCancellationAlternatives';
 import { SelfServeCancellationContributionSave } from './selfServeCancellation/selfServeCancellationContributionSave';
 import { getProgressCopy } from './selfServeCancellation/selfServeCancellationCopy';
+import { SelfServeCancellationDigitalPlusOffer } from './selfServeCancellation/selfServeCancellationDigitalPlusOffer';
 import { SelfServeCancellationDiscountOffer } from './selfServeCancellation/selfServeCancellationDiscountOffer';
 import { isSelfServeCancellationJourneyEnabled } from './selfServeCancellation/selfServeCancellationFeature';
 
@@ -847,6 +848,9 @@ const ValidatedCancellationReasonReview = ({
 	const selfServeCancellationStep = () => {
 		if (productType.productType === 'supporterplus') {
 			return <SelfServeCancellationDiscountOffer />;
+		}
+		if (productType.productType === 'digipack') {
+			return <SelfServeCancellationDigitalPlusOffer />;
 		}
 		if (productType.productType === 'contributions') {
 			return <SelfServeCancellationContributionSave />;

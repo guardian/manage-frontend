@@ -120,7 +120,10 @@ describe('self-serve cancellation copy', () => {
 		expect(copy.introEmphasis).toBe(
 			"Would you mind taking a moment to tell us why you'd like to cancel?",
 		);
-		expect(copy.title).toBe("We're sorry to see you go.");
+		expect(copy.title).toBe("We're sorry to see you go");
+		expect(copy.reasonHeading).toBe(
+			'Please select a reason for cancelling',
+		);
 		expect(copy.feedbackPrompt).toBe(
 			'Help us improve by sharing more detail (please do not share any personal data)',
 		);
@@ -398,27 +401,53 @@ describe('self-serve cancellation product config', () => {
 		expect(
 			PRODUCT_TYPES.tierthree.cancellation?.usesSelfServeCancellationFlow,
 		).toBeUndefined();
-		expect(
-			PRODUCT_TYPES.digipack.cancellation?.usesSelfServeCancellationFlow,
-		).toBeUndefined();
 		expect(PRODUCT_TYPES.newspaper.cancellation).toBeUndefined();
 	});
 
-	it('uses the immediate recurring contribution confirm copy', () => {
-		const contribution = product('Contributor');
-		const confirmCopy = getConfirmCopy(contribution, 'soft');
+	it('opens Digital Plus on the self-serve flow with digital confirm copy', () => {
+		expect(
+			PRODUCT_TYPES.digipack.cancellation?.usesSelfServeCancellationFlow,
+		).toBe(true);
+		const digitalPlus = product('Digital Pack');
+		const confirmCopy = getConfirmCopy(digitalPlus, 'hard');
+		const successCopy = getSuccessCopy(digitalPlus, 'hard');
 
-		expect(confirmCopy).toBe(getConfirmCopy(contribution, 'hard'));
+		expect(confirmCopy.confirmCancellationBody()).toContain(
+			'Digital plus subscription',
+		);
 		expect(confirmCopy.subscriptionEndsImmediately).toBe(
+			'Your subscription will end immediately.',
+		);
+		expect(successCopy.heading).toBe(
+			'Your subscription to Digital plus has been cancelled.',
+		);
+		expect(getConfirmCopy(digitalPlus, 'soft').detailParagraphs()).toEqual(
+			getConfirmCopy(
+				product('Supporter Plus'),
+				'soft',
+			).detailParagraphs(),
+		);
+	});
+
+	it('keeps a soft recurring contribution confirm for a future cancellation date', () => {
+		const contribution = product('Contributor');
+		const softCopy = getConfirmCopy(contribution, 'soft');
+		const hardCopy = getConfirmCopy(contribution, 'hard');
+
+		expect(softCopy).not.toBe(hardCopy);
+		expect(softCopy.subscriptionEndsOn('1 June 2026')).toBe(
+			'Your support will end on 1 June 2026.',
+		);
+		expect(softCopy.detailParagraphs()).toEqual([
+			'Until then, you will not be charged again.',
+		]);
+		expect(hardCopy.subscriptionEndsImmediately).toBe(
 			'This is immediate and you will not be charged again.',
 		);
-		expect(confirmCopy.confirmCancellationBody()).toContain(
+		expect(hardCopy.confirmCancellationBody()).toContain(
 			'recurring contribution',
 		);
-		expect(confirmCopy.detailParagraphs()).toEqual([]);
-		expect(confirmCopy.detailParagraphs().join(' ')).not.toContain(
-			'14 days',
-		);
+		expect(hardCopy.detailParagraphs()).toEqual([]);
 	});
 
 	it('uses the end-of-billing-period copy for a soft all-access cancellation', () => {

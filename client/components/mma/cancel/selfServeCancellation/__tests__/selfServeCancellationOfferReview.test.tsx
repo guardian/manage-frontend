@@ -4,7 +4,10 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CancellationContext } from '@/client/components/mma/cancel/CancellationContainer';
 import { CancelAlternativeReview } from '@/client/components/mma/cancel/cancellationSaves/CancelAlternativeReview';
 import { SelfServeCancellationOfferReview } from '@/client/components/mma/cancel/selfServeCancellation/selfServeCancellationOfferReview';
-import { supporterPlus } from '@/client/fixtures/productBuilder/testProducts';
+import {
+	digitalPackPaidByDirectDebit,
+	supporterPlus,
+} from '@/client/fixtures/productBuilder/testProducts';
 import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
 import { fetchWithDefaultParameters } from '@/client/utilities/fetch';
 import { featureSwitches } from '@/shared/featureSwitches';
@@ -42,13 +45,20 @@ const jsonResponse = (body: unknown, ok = true) =>
 		json: async () => body,
 	} as Response);
 
-const renderReview = (preview: DiscountPreviewResponse | null) => {
-	const productDetail = supporterPlus();
+const renderReview = (
+	preview: DiscountPreviewResponse | null,
+	product: 'supporterplus' | 'digipack' = 'supporterplus',
+) => {
+	const productDetail =
+		product === 'digipack'
+			? digitalPackPaidByDirectDebit()
+			: supporterPlus();
+	const urlPart = PRODUCT_TYPES[product].urlPart;
 	return render(
 		<MemoryRouter
 			initialEntries={[
 				{
-					pathname: '/cancel/support/offer-review',
+					pathname: `/cancel/${urlPart}/offer-review`,
 					state: preview,
 				},
 			]}
@@ -56,12 +66,13 @@ const renderReview = (preview: DiscountPreviewResponse | null) => {
 			<CancellationContext.Provider
 				value={{
 					productDetail,
-					productType:
-						PRODUCT_TYPES.supporterplus as ProductTypeWithCancellationFlow,
+					productType: PRODUCT_TYPES[
+						product
+					] as ProductTypeWithCancellationFlow,
 				}}
 			>
 				<Routes>
-					<Route path="/cancel/support">
+					<Route path={`/cancel/${urlPart}`}>
 						<Route
 							path="offer-review"
 							element={<SelfServeCancellationOfferReview />}
@@ -137,13 +148,21 @@ describe('SelfServeCancellationOfferReview', () => {
 		).toBeInTheDocument();
 		expect(
 			screen.getByText(
-				'You will pay £7.5 for the next 3 months then £10/month',
+				'You will pay £7.5 for the next 3 months, then £10/month',
 			),
 		).toBeInTheDocument();
 		expect(document.body.textContent).toContain(
 			'If you take up the 25% off offer',
 		);
 		expect(document.body.textContent).not.toContain('free period');
+	});
+
+	it('names the Digital Plus subscription on the offer', () => {
+		renderReview(percentageOffer, 'digipack');
+
+		expect(
+			screen.getByText('For your Digital plus subscription'),
+		).toBeInTheDocument();
 	});
 
 	it('returns to the discount offer', () => {

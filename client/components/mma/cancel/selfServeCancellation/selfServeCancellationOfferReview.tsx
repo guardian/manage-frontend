@@ -207,6 +207,11 @@ export const SelfServeCancellationOfferReview = () => {
 	const productName = productType.productTitle(
 		isPaidSubscriptionPlan(mainPlan) ? mainPlan : undefined,
 	);
+	const offerProductName =
+		productType.productType === 'supporterplus' ||
+		productType.productType === 'digipack'
+			? `${productType.productTitle()} subscription`
+			: capitalize(productType.friendlyName);
 	const offerIsPercentage = routerState.discountPercentage < 100;
 	const firstDiscountedPaymentDate = parseDate(
 		routerState.firstDiscountedPaymentDate,
@@ -311,15 +316,13 @@ export const SelfServeCancellationOfferReview = () => {
 							  )} ${offerPeriodType} of ${productName} for free`}
 					</h4>
 				</div>
-				{offerIsPercentage && (
-					<p>For your {capitalize(productType.friendlyName)}</p>
-				)}
+				{offerIsPercentage && <p>For your {offerProductName}</p>}
 			</div>
 			{offerIsPercentage && isPaidSubscriptionPlan(mainPlan) && (
 				<p css={percentageOfferSubText}>
 					You will pay {mainPlan.currency}
 					{routerState.discountedPrice} for the next{' '}
-					{routerState.upToPeriods} {offerPeriodType} then{' '}
+					{routerState.upToPeriods} {offerPeriodType}, then{' '}
 					{resumedPrice}
 				</p>
 			)}

@@ -835,6 +835,7 @@ export const PRODUCT_TYPES: Record<ProductTypeKeys, ProductType> = {
 			reasons: CANCELLATION_REASONS.digipack,
 			sfCaseProduct: 'Digital Pack Subscriptions',
 			startPageBody: digipackCancellationFlowStart,
+			usesSelfServeCancellationFlow: true,
 			summaryReasonSpecificPara: () => undefined,
 			onlyShowSupportSectionIfAlternateText: false,
 			alternateSupportButtonText: () => undefined,
