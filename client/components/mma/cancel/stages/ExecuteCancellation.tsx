@@ -9,7 +9,10 @@ import type {
 	MembersDataApiResponse,
 	ProductDetail,
 } from '../../../../../shared/productResponse';
-import { isProduct } from '../../../../../shared/productResponse';
+import {
+	isProduct,
+	MDA_TEST_USER_HEADER,
+} from '../../../../../shared/productResponse';
 import type {
 	ProductType,
 	ProductTypeWithCancellationFlow,
@@ -51,22 +54,40 @@ const getCancelFunc =
 		subscriptionName: string,
 		productType: ProductType,
 		reason: OptionalCancellationReasonId,
+		isTestUser: boolean,
 		withSubscriptionResponseFetcher: () => Promise<Response>,
 	) =>
 	async () => {
-		const isSupporterPlus =
-			productType.allProductsProductTypeFilterString === 'SupporterPlus';
-		const cancellationApi = isSupporterPlus
-			? '/api/supporter-plus-cancel/'
-			: '/api/cancel/';
-		await fetchWithDefaultParameters(
-			`${cancellationApi}${subscriptionName}`,
-			{
-				method: 'POST',
-				body: JSON.stringify({ reason }),
-				headers: { 'Content-Type': 'application/json' },
-			},
-		); // response is either empty or 404 - neither is useful so fetch subscription to determine cancellation result...
+		if (productType.productType === 'contributions') {
+			// recurring contributions are cancelled via the new cancellation-api
+			await fetchWithDefaultParameters(
+				`/api/subscriptions/${subscriptionName}/cancel`,
+				{
+					method: 'POST',
+					body: JSON.stringify({ reason }),
+					headers: {
+						'Content-Type': 'application/json',
+						[MDA_TEST_USER_HEADER]: `${isTestUser}`,
+					},
+				},
+			);
+		} else {
+			const isSupporterPlus =
+				productType.allProductsProductTypeFilterString ===
+				'SupporterPlus';
+			const cancellationApi = isSupporterPlus
+				? '/api/supporter-plus-cancel/'
+				: '/api/cancel/';
+			await fetchWithDefaultParameters(
+				`${cancellationApi}${subscriptionName}`,
+				{
+					method: 'POST',
+					body: JSON.stringify({ reason }),
+					headers: { 'Content-Type': 'application/json' },
+				},
+			);
+		}
+		// the cancel response isn't used to determine the outcome, so fetch subscription to determine cancellation result...
 
 		return await withSubscriptionResponseFetcher();
 	};
@@ -275,6 +296,7 @@ const LegacyExecuteCancellation = ({
 							productDetail.subscription.subscriptionId,
 							productType,
 							selectedReasonId,
+							productDetail.isTestUser,
 							createProductDetailFetcher(
 								productType.allProductsProductTypeFilterString,
 								productDetail.subscription.subscriptionId,
