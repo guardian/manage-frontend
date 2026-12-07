@@ -12,13 +12,14 @@ const unitedKingdomCountries = new Set(['united kingdom', 'uk']);
 
 // journey: which screen set to render before the feature param is on.
 // membersDataAllowed: when selfServiceCancellation.isAllowed stops blocking.
-// timing: whether the loader calls the cancellation-date endpoint.
-// These match for all-access digital, Digital Plus, and recurring
-// contributions today, and stay separate so a later product can take one
-// without the other.
+// timing: cancellation-date, the shared cancellation preview, or immediate.
+// Journey and members-data handling match for all-access digital, Digital
+// Plus, and recurring contributions. Contributions use the preview now.
+// All-access and Digital Plus stay immediate until that preview exists
+// for them, and switching either one is a change to its rollout field.
 type JourneyRollout = 'flag' | 'liveOutsideUk';
 type MembersDataRollout = 'ignore' | 'untilFlag' | 'ignoreOutsideUk';
-type TimingRollout = 'immediate' | 'effectiveDate';
+type TimingRollout = 'immediate' | 'effectiveDate' | 'cancellationPreview';
 
 interface SelfServeCancellationRollout {
 	journey: JourneyRollout;
@@ -40,6 +41,12 @@ const digitalRollout: SelfServeCancellationRollout = {
 	journey: 'flag',
 	membersDataAllowed: 'untilFlag',
 	timing: 'immediate',
+};
+
+const contributionRollout: SelfServeCancellationRollout = {
+	journey: 'flag',
+	membersDataAllowed: 'untilFlag',
+	timing: 'cancellationPreview',
 };
 
 const printRollout: SelfServeCancellationRollout = {
@@ -64,10 +71,12 @@ const hasSelfServeCancellationFlow = (productType: ProductType): boolean =>
 const rolloutFor = (
 	productType: ProductType,
 ): SelfServeCancellationRollout | null => {
+	if (isRecurringContributionProduct(productType)) {
+		return contributionRollout;
+	}
 	if (
 		isAllAccessDigitalProduct(productType) ||
-		isDigitalPlusProduct(productType) ||
-		isRecurringContributionProduct(productType)
+		isDigitalPlusProduct(productType)
 	) {
 		return digitalRollout;
 	}
@@ -91,6 +100,9 @@ export const selfServeCancellationKeepsMembersDataFlag = (
 export const usesImmediateSelfServeCancellation = (
 	productType: ProductType,
 ): boolean => rolloutFor(productType)?.timing === 'immediate';
+
+export const usesCancellationPreview = (productType: ProductType): boolean =>
+	rolloutFor(productType)?.timing === 'cancellationPreview';
 
 export const isUnitedKingdomReader = (
 	productDetail?: ProductDetail | null,

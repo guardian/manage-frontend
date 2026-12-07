@@ -5,15 +5,30 @@ import type { ProductType } from '@/shared/productTypes';
 import { cancellationDateFetcher } from '../../components/mma/cancel/cancellationDateResponse';
 import { useAccountStore } from '../../stores/AccountStore';
 import { useSelfServeCancellationStore } from '../../stores/SelfServeCancellationStore';
+import { fetchWithDefaultParameters } from '../../utilities/fetch';
 import { useSelfServeCancellationLoader } from '../../utilities/hooks/useSelfServeCancellationLoader';
 
 jest.mock('@sentry/browser', () => ({
 	captureException: jest.fn(),
+	captureMessage: jest.fn(),
 }));
 
 jest.mock('../../components/mma/cancel/cancellationDateResponse', () => ({
 	cancellationDateFetcher: jest.fn(),
 }));
+
+jest.mock('../../utilities/fetch', () => ({
+	fetchWithDefaultParameters: jest.fn(),
+}));
+
+const fetchMock = fetchWithDefaultParameters as jest.Mock;
+
+const previewResponse = (body: unknown, ok = true, status = ok ? 200 : 400) =>
+	({
+		ok,
+		status,
+		json: async () => body,
+	} as unknown as Response);
 
 const mockCancellationDate = (cancellationEffectiveDate: string | null) => {
 	(cancellationDateFetcher as jest.Mock).mockImplementation(
@@ -33,13 +48,21 @@ const productType = {
 
 const productDetail = (subscriptionId: string) =>
 	({
+		isTestUser: false,
 		subscription: { subscriptionId },
 	} as unknown as ProductDetail);
+
+const contribution = {
+	productType: 'contributions',
+	allProductsProductTypeFilterString: 'Contribution',
+} as unknown as ProductType;
 
 beforeEach(() => {
 	useSelfServeCancellationStore.getState().clearAll();
 	useAccountStore.getState().clearAccount();
 	mockCancellationDate('2026-06-01');
+	fetchMock.mockReset();
+	fetchMock.mockRejectedValue(new Error('unexpected preview'));
 });
 
 const waitForTiming = async () => {
@@ -74,14 +97,37 @@ describe('useSelfServeCancellationLoader', () => {
 			useSelfServeCancellationStore.getState().cancellationEffectiveDate,
 		).toBe('now');
 		expect(cancellationDateFetcher).not.toHaveBeenCalled();
+		expect(fetchMock).not.toHaveBeenCalled();
 	});
 
-	it('sets an immediate cancellation for a recurring contribution without requesting a cancellation date', async () => {
+	it('sets an immediate cancellation for Digital Plus without requesting a cancellation preview', async () => {
 		(cancellationDateFetcher as jest.Mock).mockClear();
-		const contribution = {
-			productType: 'contributions',
-			allProductsProductTypeFilterString: 'Contribution',
+		const digitalPlus = {
+			productType: 'digipack',
+			allProductsProductTypeFilterString: 'DigitalPack',
 		} as unknown as ProductType;
+
+		renderHook(() =>
+			useSelfServeCancellationLoader({
+				productType: digitalPlus,
+				routerProductDetail: productDetail('A-S0010'),
+			}),
+		);
+
+		await waitFor(() => {
+			expect(
+				useSelfServeCancellationStore.getState().cancellationMode,
+			).toBe('hard');
+		});
+		expect(cancellationDateFetcher).not.toHaveBeenCalled();
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it('uses an immediate cancellation preview for a recurring contribution', async () => {
+		(cancellationDateFetcher as jest.Mock).mockClear();
+		fetchMock.mockResolvedValue(
+			previewResponse({ type: 'immediate', willRefund: true }),
+		);
 
 		renderHook(() =>
 			useSelfServeCancellationLoader({
@@ -98,7 +144,66 @@ describe('useSelfServeCancellationLoader', () => {
 		expect(
 			useSelfServeCancellationStore.getState().cancellationEffectiveDate,
 		).toBe('now');
+		expect(useSelfServeCancellationStore.getState().willRefund).toBe(true);
 		expect(cancellationDateFetcher).not.toHaveBeenCalled();
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/api/subscriptions/A-S00303370/preview-cancellation',
+			expect.objectContaining({
+				method: 'POST',
+				body: JSON.stringify({}),
+			}),
+		);
+	});
+
+	it('uses a scheduled cancellation preview as a soft cancellation', async () => {
+		fetchMock.mockResolvedValue(
+			previewResponse({
+				type: 'scheduled',
+				accessEndDate: '2026-06-01',
+			}),
+		);
+
+		renderHook(() =>
+			useSelfServeCancellationLoader({
+				productType: contribution,
+				routerProductDetail: productDetail('A-S00303370'),
+			}),
+		);
+
+		await waitFor(() => {
+			expect(
+				useSelfServeCancellationStore.getState().cancellationMode,
+			).toBe('soft');
+		});
+		expect(
+			useSelfServeCancellationStore.getState().cancellationEffectiveDate,
+		).toBe('2026-06-01');
+		expect(useSelfServeCancellationStore.getState().willRefund).toBe(false);
+		expect(cancellationDateFetcher).not.toHaveBeenCalled();
+	});
+
+	it('falls back to a hard cancellation when the preview fails', async () => {
+		fetchMock.mockResolvedValue(
+			previewResponse({ message: 'no' }, false, 400),
+		);
+
+		const { result } = renderHook(() =>
+			useSelfServeCancellationLoader({
+				productType: contribution,
+				routerProductDetail: productDetail('A-S00303370'),
+			}),
+		);
+
+		await waitFor(() => {
+			expect(
+				useSelfServeCancellationStore.getState().cancellationMode,
+			).toBe('hard');
+		});
+		expect(result.current.hasTimingError).toBe(false);
+		expect(result.current.isLoading).toBe(false);
+		expect(
+			useSelfServeCancellationStore.getState().cancellationEffectiveDate,
+		).toBe('now');
 	});
 
 	it('hydrates the store from routerProductDetail and resets the journey on first entry', async () => {

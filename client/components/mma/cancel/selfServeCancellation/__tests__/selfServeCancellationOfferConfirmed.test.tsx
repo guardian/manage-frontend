@@ -7,6 +7,7 @@ import { toMembersDataApiResponse } from '@/client/fixtures/mdapiResponse';
 import { ProductBuilder } from '@/client/fixtures/productBuilder/productBuilder';
 import {
 	digitalPackPaidByDirectDebit,
+	monthlyContributionPaidByCard,
 	supporterPlus,
 } from '@/client/fixtures/productBuilder/testProducts';
 import { useAccountStore } from '@/client/stores/AccountStore';
@@ -32,7 +33,11 @@ const freeOffer: DiscountPreviewResponse = {
 	nonDiscountedPayments: [{ date: '2027-04-10', amount: 10 }],
 };
 
-const renderConfirmed = (preview: DiscountPreviewResponse | null) => {
+const renderConfirmed = (
+	preview: DiscountPreviewResponse | null,
+	productType: ProductTypeWithCancellationFlow = PRODUCT_TYPES.supporterplus as ProductTypeWithCancellationFlow,
+	productDetail = supporterPlus(),
+) => {
 	useSelfServeCancellationStore.getState().clearAll();
 	useSelfServeCancellationStore.setState({ caseId: 'case-123' });
 
@@ -47,9 +52,8 @@ const renderConfirmed = (preview: DiscountPreviewResponse | null) => {
 		>
 			<CancellationContext.Provider
 				value={{
-					productDetail: supporterPlus(),
-					productType:
-						PRODUCT_TYPES.supporterplus as ProductTypeWithCancellationFlow,
+					productDetail,
+					productType,
 				}}
 			>
 				<Routes>
@@ -127,6 +131,64 @@ describe('SelfServeCancellationOfferConfirmed', () => {
 					headers: expect.objectContaining({
 						'x-logging-code-suffix': '_OFFER',
 						'X-Gu-Membership-Test-User': 'false',
+					}),
+				}),
+			);
+		});
+	});
+
+	it('records an accepted contribution pause as a pause save', async () => {
+		renderConfirmed(
+			freeOffer,
+			PRODUCT_TYPES.contributions as ProductTypeWithCancellationFlow,
+			monthlyContributionPaidByCard(),
+		);
+
+		expect(
+			screen.getByRole('heading', {
+				name: 'Thank you for choosing to stay with us',
+			}),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				'Your support will continue to power our independent journalism.',
+			),
+		).toBeInTheDocument();
+		expect(screen.getByText('What happens next?')).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"Don't forget to sign in on all your devices to enjoy your benefits.",
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole('link', { name: 'Continue reading the Guardian' }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByText('With your offer, you can continue to enjoy:'),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText(
+				"If you haven't already, download the Guardian App",
+			),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText(
+				"If you haven't already, download the Feast App",
+			),
+		).not.toBeInTheDocument();
+
+		await waitFor(() => {
+			expect(fetchMock).toHaveBeenCalledWith(
+				'/api/case/case-123',
+				expect.objectContaining({
+					method: 'PATCH',
+					body: JSON.stringify({
+						Description: 'User paused instead of cancelling',
+						Subject:
+							'Online Cancellation Save Discount - Pause for 2 months',
+					}),
+					headers: expect.objectContaining({
+						'x-logging-code-suffix': '_PAUSE',
 					}),
 				}),
 			);

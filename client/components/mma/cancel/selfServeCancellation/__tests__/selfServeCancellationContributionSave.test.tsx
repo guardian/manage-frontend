@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { CancellationContext } from '@/client/components/mma/cancel/CancellationContainer';
 import type { OptionalCancellationReasonId } from '@/client/components/mma/cancel/cancellationReason';
@@ -95,8 +95,8 @@ const renderSave = (
 							element={<Destination label="Confirm step" />}
 						/>
 						<Route
-							path="pause"
-							element={<Destination label="Pause step" />}
+							path="offer-review"
+							element={<Destination label="Offer review" />}
 						/>
 						<Route
 							path="switch"
@@ -126,18 +126,39 @@ describe('SelfServeCancellationContributionSave', () => {
 		featureSwitches.contributionCancellationPause = originalPauseFlag;
 	});
 
-	it('sends an eligible monthly contribution to the existing pause screen', async () => {
+	it('shows the self-serve pause offer and continues to offer review', async () => {
 		fetchMock.mockResolvedValue(jsonResponse(pausePreview));
 		renderSave(monthlyContributionPaidByCard());
 
 		expect(
-			await screen.findByText('Pause step case-123 Today'),
+			await screen.findByText(
+				'Instead of cancelling, you can pause your recurring payment for two months.',
+			),
 		).toBeInTheDocument();
 		expect(fetchMock).toHaveBeenCalledWith(
 			'/api/discounts/preview-discount',
 			expect.objectContaining({ method: 'POST' }),
 		);
 		expect(switchMock).not.toHaveBeenCalled();
+
+		fireEvent.click(
+			screen.getByRole('button', { name: 'Yes, pause my support' }),
+		);
+
+		expect(await screen.findByText('Offer review')).toBeInTheDocument();
+	});
+
+	it('continues to confirm from the pause offer', async () => {
+		fetchMock.mockResolvedValue(jsonResponse(pausePreview));
+		renderSave(monthlyContributionPaidByCard());
+
+		fireEvent.click(
+			await screen.findByRole('button', {
+				name: 'No thanks, continue to cancel',
+			}),
+		);
+
+		expect(await screen.findByText('Confirm step')).toBeInTheDocument();
 	});
 
 	it('continues to confirm when the pause preview is not eligible', async () => {

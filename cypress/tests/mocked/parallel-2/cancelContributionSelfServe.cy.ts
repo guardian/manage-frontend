@@ -27,6 +27,7 @@ describe('Cancel recurring contribution self-serve', () => {
 
 		cy.findByText('Manage support').click();
 		cy.findByRole('link', { name: 'Cancel support' }).click();
+		cy.wait('@preview_cancellation');
 		cy.findByRole('radio', {
 			name: 'I am unhappy with some editorial decisions',
 		}).click();
@@ -83,8 +84,14 @@ describe('Cancel recurring contribution self-serve', () => {
 			body: { cancellationEffectiveDate: '2022-02-05' },
 		}).as('get_cancellation_date');
 
-		cy.intercept('POST', 'api/cancel/**', {
+		cy.intercept('POST', '/api/subscriptions/*/preview-cancellation', {
 			statusCode: 200,
+			body: { type: 'immediate', willRefund: false },
+		}).as('preview_cancellation');
+
+		cy.intercept('POST', '/api/subscriptions/*/cancel', {
+			statusCode: 200,
+			body: { type: 'immediate', willRefund: false },
 		}).as('cancel_contribution');
 	});
 
@@ -107,7 +114,9 @@ describe('Cancel recurring contribution self-serve', () => {
 		).should('exist');
 		cy.findByRole('button', { name: 'Confirm cancellation' }).click();
 
-		cy.wait('@cancel_contribution');
+		cy.wait('@cancel_contribution')
+			.its('request.body')
+			.should('deep.equal', { reason: 'mma_editorial' });
 		cy.wait('@create_case_in_salesforce');
 		cy.wait('@get_cancelled_product');
 
@@ -137,6 +146,29 @@ describe('Cancel recurring contribution self-serve', () => {
 			'This is immediate and you will not be charged again.',
 		).should('exist');
 		cy.get('@cancel_contribution.all').should('have.length', 0);
+		cy.get('@get_cancellation_date.all').should('have.length', 0);
+	});
+
+	it('uses the soft confirm copy when the preview schedules the cancellation', () => {
+		cy.intercept('GET', '/api/me/mma/**', {
+			statusCode: 200,
+			body: toMembersDataApiResponse(contributionCancelled()),
+		}).as('get_cancelled_product');
+
+		cy.intercept('POST', '/api/subscriptions/*/preview-cancellation', {
+			statusCode: 200,
+			body: { type: 'scheduled', accessEndDate: '2026-06-01' },
+		}).as('preview_cancellation');
+
+		cy.intercept('POST', 'api/discounts/preview-discount', {
+			statusCode: 400,
+			body: { message: 'not eligible' },
+		}).as('preview_discount');
+
+		startCancellation();
+		cy.wait('@preview_discount');
+
+		cy.findByText('Your support will end on 1 June 2026.').should('exist');
 		cy.get('@get_cancellation_date.all').should('have.length', 0);
 	});
 });

@@ -10,6 +10,8 @@ import {
 	isDigitalPlusProduct,
 	isRecurringContributionProduct,
 	isSelfServeCancellationJourneyEnabled,
+	usesCancellationPreview,
+	usesImmediateSelfServeCancellation,
 } from '../selfServeCancellationFeature';
 
 const weeklyIn = (country: string): ProductDetail => {
@@ -205,6 +207,12 @@ describe('self-serve cancellation feature flag', () => {
 			PRODUCT_TYPES.supporterplus.cancellation
 				?.usesSelfServeCancellationFlow,
 		).toBe(true);
+		expect(usesCancellationPreview(PRODUCT_TYPES.supporterplus)).toBe(
+			false,
+		);
+		expect(
+			usesImmediateSelfServeCancellation(PRODUCT_TYPES.supporterplus),
+		).toBe(true);
 	});
 
 	it('opens Digital Plus self-serve only while the feature param is on', () => {
@@ -226,6 +234,10 @@ describe('self-serve cancellation feature flag', () => {
 		).toBe(true);
 		expect(PRODUCT_TYPES.digipack.cancellation?.reasons).toBe(
 			CANCELLATION_REASONS.digipack,
+		);
+		expect(usesCancellationPreview(PRODUCT_TYPES.digipack)).toBe(false);
+		expect(usesImmediateSelfServeCancellation(PRODUCT_TYPES.digipack)).toBe(
+			true,
 		);
 	});
 
@@ -253,6 +265,10 @@ describe('self-serve cancellation feature flag', () => {
 			PRODUCT_TYPES.contributions.cancellation
 				?.usesSelfServeCancellationFlow,
 		).toBe(true);
+		expect(usesCancellationPreview(PRODUCT_TYPES.contributions)).toBe(true);
+		expect(
+			usesImmediateSelfServeCancellation(PRODUCT_TYPES.contributions),
+		).toBe(false);
 	});
 
 	it('does not gate products outside the self-serve rollout', () => {

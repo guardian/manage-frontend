@@ -674,11 +674,11 @@ const ValidatedCancellationReasonReview = ({
 	const isTestUser = productDetail.isTestUser;
 
 	useEffect(() => {
-		if (!isContribution) {
+		if (!isContribution || isSelfServeCancellation) {
 			return;
 		}
-		// The preview result isn't used by the journey yet, so a failure is
-		// reported but never blocks the user from continuing to cancel.
+		// Legacy journey only. The self-serve loader already applied this
+		// preview. A failure here is reported and never blocks cancellation.
 		(async () => {
 			try {
 				const response = await fetchWithDefaultParameters(
@@ -702,7 +702,7 @@ const ValidatedCancellationReasonReview = ({
 				Sentry.captureException(error);
 			}
 		})();
-	}, [isContribution, subscriptionId, isTestUser]);
+	}, [isContribution, isSelfServeCancellation, isTestUser, subscriptionId]);
 
 	const displayedReasonId =
 		selectedReasonId === 'mma_cancellation_default'

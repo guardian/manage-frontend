@@ -94,8 +94,18 @@ const pinCancellationTiming = (variant: ReviewVariant | 'soft' | 'hard') => {
 	useSelfServeCancellationStore.getState().setCancellationTiming({
 		cancellationMode: variant === 'soft' ? 'soft' : 'hard',
 		cancellationEffectiveDate: cancellationDate(variant),
+		willRefund: false,
 	});
 };
+
+export const cancellationPreviewHandler = (variant: 'soft' | 'hard') =>
+	http.post('/api/subscriptions/:subscriptionName/preview-cancellation', () =>
+		HttpResponse.json(
+			variant === 'soft'
+				? { type: 'scheduled', accessEndDate: '2026-06-01' }
+				: { type: 'immediate', willRefund: false },
+		),
+	);
 
 const dateHandler = (variant: ReviewVariant | 'soft' | 'hard') =>
 	http.get('/api/cancellation-date/**', () =>
@@ -310,6 +320,12 @@ export const confirmedStory = (
 			http.post(
 				'/api/cancel/**',
 				() => new HttpResponse(null, { status: 201 }),
+			),
+			http.post('/api/subscriptions/:subscriptionName/cancel', () =>
+				HttpResponse.json({
+					type: 'immediate',
+					willRefund: false,
+				}),
 			),
 			http.post(
 				'/api/supporter-plus-cancel/**',

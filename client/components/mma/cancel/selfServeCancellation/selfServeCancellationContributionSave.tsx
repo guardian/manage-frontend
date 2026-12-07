@@ -22,9 +22,8 @@ import {
 	allowCountrySwitchDiscount,
 	reasonIsEligibleForSwitch,
 } from '../cancellationSaves/saveEligibilityCheck';
+import { SelfServeCancellationContributionOffer } from './selfServeCancellationContributionOffer';
 import { getProgressCopy } from './selfServeCancellationCopy';
-
-// Placeholder
 
 type SaveDestination =
 	| { kind: 'confirm' }
@@ -218,16 +217,8 @@ export const SelfServeCancellationContributionSave = () => {
 
 	if (destination.kind === 'pause') {
 		return (
-			<Navigate
-				to="../pause"
-				replace
-				state={{
-					...destination.preview,
-					...journeyState(
-						destination.caseId,
-						destination.selectedReasonId,
-					),
-				}}
+			<SelfServeCancellationContributionOffer
+				preview={destination.preview}
 			/>
 		);
 	}

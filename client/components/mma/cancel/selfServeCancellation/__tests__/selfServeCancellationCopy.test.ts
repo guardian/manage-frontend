@@ -10,7 +10,10 @@ import {
 	pauseLinksToHolidayStop,
 	reviewVariantFor,
 } from '../selfServeCancellationCopy';
-import { cancellationModeFromEffectiveDate } from '../selfServeCancellationTiming';
+import {
+	cancellationModeFromEffectiveDate,
+	timingFromCancellationPreview,
+} from '../selfServeCancellationTiming';
 
 const product = (mmaProductKey: ProductTier, country?: string) =>
 	({
@@ -33,6 +36,34 @@ describe('cancellationModeFromEffectiveDate', () => {
 
 	it('treats a future date as a soft cancellation', () => {
 		expect(cancellationModeFromEffectiveDate('2026-06-01')).toBe('soft');
+	});
+});
+
+describe('timingFromCancellationPreview', () => {
+	it('maps an immediate preview to a hard cancellation and keeps the refund flag', () => {
+		expect(
+			timingFromCancellationPreview({
+				type: 'immediate',
+				willRefund: true,
+			}),
+		).toEqual({
+			cancellationMode: 'hard',
+			cancellationEffectiveDate: 'now',
+			willRefund: true,
+		});
+	});
+
+	it('maps a scheduled preview to a soft cancellation on the access end date', () => {
+		expect(
+			timingFromCancellationPreview({
+				type: 'scheduled',
+				accessEndDate: '2026-06-01',
+			}),
+		).toEqual({
+			cancellationMode: 'soft',
+			cancellationEffectiveDate: '2026-06-01',
+			willRefund: false,
+		});
 	});
 });
 

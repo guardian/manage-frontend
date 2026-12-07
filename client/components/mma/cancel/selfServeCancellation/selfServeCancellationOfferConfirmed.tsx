@@ -29,7 +29,10 @@ import {
 } from '../CancellationContainer';
 import { getUpdateCasePromise } from '../caseUpdate';
 import { SelfServeCancellationDigitalPlusOfferConfirmed } from './selfServeCancellationDigitalPlusOfferConfirmed';
-import { isDigitalPlusProduct } from './selfServeCancellationFeature';
+import {
+	isDigitalPlusProduct,
+	isRecurringContributionProduct,
+} from './selfServeCancellationFeature';
 
 const standfirstCss = css`
 	${textEgyptian17};
@@ -179,10 +182,21 @@ export const SelfServeCancellationOfferConfirmed = () => {
 		}
 		hasSavedOffer.current = true;
 		const caseId = useSelfServeCancellationStore.getState().caseId;
-		void getUpdateCasePromise(productDetail.isTestUser, '_OFFER', caseId, {
-			Description: 'User took offer instead of cancelling',
-			Subject: `Online Cancellation Save Discount - Free for ${routerState.upToPeriods} ${routerState.upToPeriodsType}`,
-		});
+		const pauseInstead = isRecurringContributionProduct(productType);
+		void getUpdateCasePromise(
+			productDetail.isTestUser,
+			pauseInstead ? '_PAUSE' : '_OFFER',
+			caseId,
+			pauseInstead
+				? {
+						Description: 'User paused instead of cancelling',
+						Subject: `Online Cancellation Save Discount - Pause for ${routerState.upToPeriods} ${routerState.upToPeriodsType}`,
+				  }
+				: {
+						Description: 'User took offer instead of cancelling',
+						Subject: `Online Cancellation Save Discount - Free for ${routerState.upToPeriods} ${routerState.upToPeriodsType}`,
+				  },
+		);
 	}, [pageTitleContext, productDetail.isTestUser, productType, routerState]);
 
 	if (!routerState) {
@@ -199,6 +213,7 @@ export const SelfServeCancellationOfferConfirmed = () => {
 	}
 
 	const offerIsPercentage = routerState.discountPercentage < 100;
+	const isContribution = isRecurringContributionProduct(productType);
 	const firstDiscountedPaymentDate = parseDate(
 		routerState.firstDiscountedPaymentDate,
 		'yyyy-MM-dd',
@@ -239,51 +254,56 @@ export const SelfServeCancellationOfferConfirmed = () => {
 					)}
 				</ul>
 			</div>
-			<div css={benefitsCss}>
-				<picture css={pictureAlignmentCss}>
-					<source
-						srcSet="https://media.guim.co.uk/4642d75e4282cf62980b6aa60eb5f710a6795e82/0_0_1444_872/1000.png"
-						media="(min-width: 1140px)"
-					/>
-					<source
-						srcSet="https://media.guim.co.uk/7a20e5ce7fd500ec7bac3ec372d7d1e041f5bfe5/0_0_1252_1100/500.png"
-						media="(min-width: 980px) and (max-width: 1139px)"
-					/>
-					<img
-						src="https://media.guim.co.uk/63d17ee19313703129fbbeacceaafcd6d1cc1014/0_0_1404_716/500.png"
-						alt=""
-					/>
-				</picture>
-				<div css={benefitsLeftSideCss}>
-					<h4>
-						{offerIsPercentage
-							? 'With your offer, you will continue to enjoy:'
-							: 'With your offer, you can continue to enjoy:'}
-					</h4>
-					<BenefitsSection
-						small
-						benefits={[
-							{
-								description:
-									'Unlimited access to the Guardian app',
-							},
-							{
-								description:
-									'Ad-free reading across all your devices',
-							},
-							{
-								description: 'Exclusive supporter newsletter',
-							},
-							{
-								description:
-									"Far fewer asks for support when you're signed in",
-							},
-						]}
-					/>
+			{!isContribution && (
+				<div css={benefitsCss}>
+					<picture css={pictureAlignmentCss}>
+						<source
+							srcSet="https://media.guim.co.uk/4642d75e4282cf62980b6aa60eb5f710a6795e82/0_0_1444_872/1000.png"
+							media="(min-width: 1140px)"
+						/>
+						<source
+							srcSet="https://media.guim.co.uk/7a20e5ce7fd500ec7bac3ec372d7d1e041f5bfe5/0_0_1252_1100/500.png"
+							media="(min-width: 980px) and (max-width: 1139px)"
+						/>
+						<img
+							src="https://media.guim.co.uk/63d17ee19313703129fbbeacceaafcd6d1cc1014/0_0_1404_716/500.png"
+							alt=""
+						/>
+					</picture>
+					<div css={benefitsLeftSideCss}>
+						<h4>
+							{offerIsPercentage
+								? 'With your offer, you will continue to enjoy:'
+								: 'With your offer, you can continue to enjoy:'}
+						</h4>
+						<BenefitsSection
+							small
+							benefits={[
+								{
+									description:
+										'Unlimited access to the Guardian app',
+								},
+								{
+									description:
+										'Ad-free reading across all your devices',
+								},
+								{
+									description:
+										'Exclusive supporter newsletter',
+								},
+								{
+									description:
+										"Far fewer asks for support when you're signed in",
+								},
+							]}
+						/>
+					</div>
 				</div>
-			</div>
-			<DownloadAppCta additionalCss={appAdCss} />
-			<DownloadFeastAppCtaWithIcon additionalCss={appAdCss} />
+			)}
+			{!isContribution && <DownloadAppCta additionalCss={appAdCss} />}
+			{!isContribution && (
+				<DownloadFeastAppCtaWithIcon additionalCss={appAdCss} />
+			)}
 			<div css={dontForgetCss}>
 				<SvgInfoRound
 					size="small"
