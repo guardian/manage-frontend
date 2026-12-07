@@ -194,7 +194,13 @@ export const SelfServeCancellationOfferConfirmed = () => {
 				  }
 				: {
 						Description: 'User took offer instead of cancelling',
-						Subject: `Online Cancellation Save Discount - Free for ${routerState.upToPeriods} ${routerState.upToPeriodsType}`,
+						Subject: `Online Cancellation Save Discount - ${
+							routerState.discountPercentage < 100
+								? `${routerState.discountPercentage}% off`
+								: 'Free'
+						} for ${routerState.upToPeriods} ${
+							routerState.upToPeriodsType
+						}`,
 				  },
 		);
 	}, [pageTitleContext, productDetail.isTestUser, productType, routerState]);

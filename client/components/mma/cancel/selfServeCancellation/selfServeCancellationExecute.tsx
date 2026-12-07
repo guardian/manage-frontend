@@ -38,16 +38,28 @@ const getCancelFunc =
 		withSubscriptionResponseFetcher: () => Promise<Response>,
 	) =>
 	async () => {
+		const postCancellation = async (
+			url: string,
+			headers: Record<string, string>,
+		) => {
+			const response = await fetchWithDefaultParameters(url, {
+				method: 'POST',
+				body: JSON.stringify({ reason }),
+				headers,
+			});
+			if (!response.ok) {
+				throw new Error(
+					`Cancellation failed with status ${response.status}`,
+				);
+			}
+		};
+
 		if (isRecurringContributionProduct(productType)) {
-			await fetchWithDefaultParameters(
+			await postCancellation(
 				`/api/subscriptions/${subscriptionName}/cancel`,
 				{
-					method: 'POST',
-					body: JSON.stringify({ reason }),
-					headers: {
-						'Content-Type': 'application/json',
-						[MDA_TEST_USER_HEADER]: `${isTestUser}`,
-					},
+					'Content-Type': 'application/json',
+					[MDA_TEST_USER_HEADER]: `${isTestUser}`,
 				},
 			);
 		} else {
@@ -57,14 +69,9 @@ const getCancelFunc =
 			const cancellationApi = isSupporterPlus
 				? '/api/supporter-plus-cancel/'
 				: '/api/cancel/';
-			await fetchWithDefaultParameters(
-				`${cancellationApi}${subscriptionName}`,
-				{
-					method: 'POST',
-					body: JSON.stringify({ reason }),
-					headers: { 'Content-Type': 'application/json' },
-				},
-			);
+			await postCancellation(`${cancellationApi}${subscriptionName}`, {
+				'Content-Type': 'application/json',
+			});
 		}
 
 		return await withSubscriptionResponseFetcher();

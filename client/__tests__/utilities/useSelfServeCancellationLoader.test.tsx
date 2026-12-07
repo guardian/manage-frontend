@@ -182,7 +182,7 @@ describe('useSelfServeCancellationLoader', () => {
 		expect(cancellationDateFetcher).not.toHaveBeenCalled();
 	});
 
-	it('falls back to a hard cancellation when the preview fails', async () => {
+	it('does not treat a failed cancellation preview as an immediate cancellation', async () => {
 		fetchMock.mockResolvedValue(
 			previewResponse({ message: 'no' }, false, 400),
 		);
@@ -195,15 +195,12 @@ describe('useSelfServeCancellationLoader', () => {
 		);
 
 		await waitFor(() => {
-			expect(
-				useSelfServeCancellationStore.getState().cancellationMode,
-			).toBe('hard');
+			expect(result.current.hasTimingError).toBe(true);
 		});
-		expect(result.current.hasTimingError).toBe(false);
-		expect(result.current.isLoading).toBe(false);
 		expect(
-			useSelfServeCancellationStore.getState().cancellationEffectiveDate,
-		).toBe('now');
+			useSelfServeCancellationStore.getState().cancellationMode,
+		).toBeNull();
+		expect(result.current.isLoading).toBe(false);
 	});
 
 	it('hydrates the store from routerProductDetail and resets the journey on first entry', async () => {

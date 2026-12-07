@@ -78,15 +78,6 @@ const resolveCancellationPreview = async (
 	const stillCurrent = () =>
 		useSelfServeCancellationStore.getState().productDetail?.subscription
 			.subscriptionId === subscriptionId;
-	const fallBackToImmediate = () => {
-		if (!stillCurrent()) {
-			return true;
-		}
-		useSelfServeCancellationStore
-			.getState()
-			.setCancellationTiming(immediateCancellationTiming());
-		return true;
-	};
 
 	try {
 		const response = await fetchWithDefaultParameters(
@@ -107,7 +98,7 @@ const resolveCancellationPreview = async (
 			Sentry.captureMessage(
 				`Cancellation preview failed with status ${response.status}`,
 			);
-			return fallBackToImmediate();
+			return !stillCurrent();
 		}
 		const data: unknown = await response.json();
 		if (!stillCurrent()) {
@@ -117,7 +108,7 @@ const resolveCancellationPreview = async (
 			Sentry.captureMessage(
 				'Cancellation preview returned an unexpected response',
 			);
-			return fallBackToImmediate();
+			return !stillCurrent();
 		}
 		useSelfServeCancellationStore
 			.getState()
@@ -132,7 +123,7 @@ const resolveCancellationPreview = async (
 				extra: { subscriptionId },
 			},
 		);
-		return fallBackToImmediate();
+		return !stillCurrent();
 	}
 };
 

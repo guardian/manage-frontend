@@ -148,7 +148,7 @@ describe('SelfServeCancellationOfferReview', () => {
 		).toBeInTheDocument();
 		expect(
 			screen.getByText(
-				'You will pay £7.5 for the next 3 months, then £10/month',
+				'You will pay £7.5 per month for 3 months, then £10 per month',
 			),
 		).toBeInTheDocument();
 		expect(document.body.textContent).toContain(
@@ -196,6 +196,12 @@ describe('SelfServeCancellationOfferReview', () => {
 				body: JSON.stringify({
 					subscriptionNumber:
 						supporterPlus().subscription.subscriptionId,
+				}),
+				headers: expect.objectContaining({
+					'Content-Type': 'application/json',
+					'X-Gu-Membership-Test-User': `${
+						supporterPlus().isTestUser
+					}`,
 				}),
 			}),
 		);

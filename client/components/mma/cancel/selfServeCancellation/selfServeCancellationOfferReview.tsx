@@ -27,6 +27,7 @@ import {
 	getBillingPeriodForDiscount,
 	getMainPlan,
 	isPaidSubscriptionPlan,
+	MDA_TEST_USER_HEADER,
 } from '@/shared/productResponse';
 import { Heading } from '../../shared/Heading';
 import { ProgressStepper } from '../../shared/ProgressStepper';
@@ -228,6 +229,11 @@ export const SelfServeCancellationOfferReview = () => {
 	const resumedPrice = isPaidSubscriptionPlan(mainPlan)
 		? `${mainPlan.currency}${humanReadablePrice}/${billingPeriod}`
 		: '';
+	const percentageOfferPayment = isPaidSubscriptionPlan(mainPlan)
+		? billingPeriod === 'year'
+			? `You will pay ${mainPlan.currency}${routerState.discountedPrice} for the next ${routerState.upToPeriods} ${offerPeriodType}, then ${mainPlan.currency}${humanReadablePrice} per year`
+			: `You will pay ${mainPlan.currency}${routerState.discountedPrice} per ${billingPeriod} for ${routerState.upToPeriods} ${offerPeriodType}, then ${mainPlan.currency}${humanReadablePrice} per ${billingPeriod}`
+		: '';
 
 	const handleConfirmClick = async () => {
 		if (performingDiscountStatus === 'PENDING') {
@@ -244,6 +250,10 @@ export const SelfServeCancellationOfferReview = () => {
 						subscriptionNumber:
 							productDetail.subscription.subscriptionId,
 					}),
+					headers: {
+						'Content-Type': 'application/json',
+						[MDA_TEST_USER_HEADER]: `${productDetail.isTestUser}`,
+					},
 				},
 			);
 
@@ -319,12 +329,7 @@ export const SelfServeCancellationOfferReview = () => {
 				{offerIsPercentage && <p>For your {offerProductName}</p>}
 			</div>
 			{offerIsPercentage && isPaidSubscriptionPlan(mainPlan) && (
-				<p css={percentageOfferSubText}>
-					You will pay {mainPlan.currency}
-					{routerState.discountedPrice} for the next{' '}
-					{routerState.upToPeriods} {offerPeriodType}, then{' '}
-					{resumedPrice}
-				</p>
+				<p css={percentageOfferSubText}>{percentageOfferPayment}</p>
 			)}
 			<h3 css={whatsNextTitleCss}>
 				If you choose to keep supporting us:

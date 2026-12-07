@@ -195,7 +195,7 @@ describe('SelfServeCancellationOfferConfirmed', () => {
 		});
 	});
 
-	it('shows when a percentage offer is billed', () => {
+	it('shows when a percentage offer is billed', async () => {
 		renderConfirmed(percentageOffer);
 
 		expect(
@@ -216,6 +216,19 @@ describe('SelfServeCancellationOfferConfirmed', () => {
 		expect(
 			screen.getByText('With your offer, you will continue to enjoy:'),
 		).toBeInTheDocument();
+
+		await waitFor(() => {
+			expect(fetchMock).toHaveBeenCalledWith(
+				'/api/case/case-123',
+				expect.objectContaining({
+					body: JSON.stringify({
+						Description: 'User took offer instead of cancelling',
+						Subject:
+							'Online Cancellation Save Discount - 25% off for 3 months',
+					}),
+				}),
+			);
+		});
 	});
 
 	it('returns to the account overview', () => {
