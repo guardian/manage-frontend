@@ -15,7 +15,10 @@ import { LinkButton } from '@guardian/source/react-components';
 import { useAccountStore } from '@/client/stores/AccountStore';
 import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancellationStore';
 import { cancellationFormatDate } from '@/shared/dates';
-import type { ProductDetail } from '../../../../../shared/productResponse';
+import {
+	isObserverProduct,
+	type ProductDetail,
+} from '../../../../../shared/productResponse';
 import type { ProductType } from '../../../../../shared/productTypes';
 import { getSuccessCopy } from './selfServeCancellationCopy';
 
@@ -55,6 +58,11 @@ const successBannerContentCss = css`
 	padding: ${space[3]}px 0 ${space[6]}px ${space[3]}px;
 `;
 
+const successBannerContentObserverCss = css`
+	${successBannerContentCss};
+	padding-right: ${space[3]}px;
+`;
+
 const successBannerHeadingCss = css`
 	${textSansBold17};
 	margin: 0 0 ${space[1]}px;
@@ -73,6 +81,40 @@ const successBannerBodyCss = css`
 		margin: 0 0 ${space[6]}px;
 	}
 `;
+
+const successBannerBodyObserverCss = css`
+	${successBannerBodyCss};
+	${textSans17};
+`;
+
+const successBannerLinkCss = css`
+	color: ${palette.brand[400]};
+	text-decoration: underline;
+	text-underline-offset: 4px;
+	text-decoration-thickness: 1px;
+`;
+
+const renderThankYouBody = (
+	body: string,
+	link?: { label: string; href: string },
+) => {
+	if (!link) {
+		return body;
+	}
+	const linkIndex = body.indexOf(link.label);
+	if (linkIndex === -1) {
+		return body;
+	}
+	return (
+		<>
+			{body.slice(0, linkIndex)}
+			<a href={link.href} css={successBannerLinkCss}>
+				{link.label}
+			</a>
+			{body.slice(linkIndex + link.label.length)}
+		</>
+	);
+};
 
 const successBannerGraphicCss = css`
 	display: flex;
@@ -105,6 +147,7 @@ export const SelfServeCancellationSuccess = ({
 		(state) => state.cancellationEffectiveDate,
 	);
 	const copy = getSuccessCopy(productDetail, cancellationMode);
+	const showSuccessGraphic = !isObserverProduct(productDetail);
 	const supporterName = user?.firstName?.trim() || copy.fallbackSupporterName;
 	const cancellationDate =
 		cancellationMode === 'soft' &&
@@ -162,11 +205,28 @@ export const SelfServeCancellationSuccess = ({
 			</section>
 
 			<section css={successBannerCss}>
-				<div css={successBannerContentCss}>
+				<div
+					css={
+						showSuccessGraphic
+							? successBannerContentCss
+							: successBannerContentObserverCss
+					}
+				>
 					<h3 css={successBannerHeadingCss}>
 						{copy.thankYou(supporterName)}
 					</h3>
-					<p css={successBannerBodyCss}>{copy.thankYouBody}</p>
+					<p
+						css={
+							showSuccessGraphic
+								? successBannerBodyCss
+								: successBannerBodyObserverCss
+						}
+					>
+						{renderThankYouBody(
+							copy.thankYouBody,
+							copy.thankYouBodyLink,
+						)}
+					</p>
 					<LinkButton
 						href={copy.continueReadingHref}
 						cssOverrides={css`
@@ -180,16 +240,18 @@ export const SelfServeCancellationSuccess = ({
 						{copy.continueReading}
 					</LinkButton>
 				</div>
-				<picture css={successBannerGraphicCss}>
-					<source
-						srcSet="https://i.guim.co.uk/img/media/498a685af6226b7b1b4361a447ad042231d3315b/0_0_586_580/586.png?width=586&quality=100&s=164dd39f999b91d6a913ecdcd6641ec7"
-						media="(min-width: 740px)"
-					/>
-					<img
-						src="https://i.guim.co.uk/img/media/498a685af6226b7b1b4361a447ad042231d3315b/0_0_586_580/586.png?width=586&quality=100&s=164dd39f999b91d6a913ecdcd6641ec7"
-						alt=""
-					/>
-				</picture>
+				{showSuccessGraphic && (
+					<picture css={successBannerGraphicCss}>
+						<source
+							srcSet="https://i.guim.co.uk/img/media/498a685af6226b7b1b4361a447ad042231d3315b/0_0_586_580/586.png?width=586&quality=100&s=164dd39f999b91d6a913ecdcd6641ec7"
+							media="(min-width: 740px)"
+						/>
+						<img
+							src="https://i.guim.co.uk/img/media/498a685af6226b7b1b4361a447ad042231d3315b/0_0_586_580/586.png?width=586&quality=100&s=164dd39f999b91d6a913ecdcd6641ec7"
+							alt=""
+						/>
+					</picture>
+				)}
 			</section>
 		</>
 	);

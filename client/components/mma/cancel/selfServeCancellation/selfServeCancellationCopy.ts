@@ -158,6 +158,10 @@ export interface SelfServeCancellationSuccessCopy {
 	confirmationEmailTail: string;
 	thankYou: (supporterName: string) => string;
 	thankYouBody: string;
+	thankYouBodyLink?: {
+		label: string;
+		href: string;
+	};
 	continueReading: string;
 	continueReadingHref: string;
 	fallbackSupporterName: string;
@@ -587,6 +591,10 @@ const observerSuccessCopy = (
 	confirmationEmailTail: '. Please keep it as your record of cancellation.',
 	thankYou: () => 'Thank you for reading The Observer and for your support.',
 	thankYouBody: 'You can resubscribe at any time at observer.co.uk/subscribe',
+	thankYouBodyLink: {
+		label: 'observer.co.uk/subscribe',
+		href: 'https://observer.co.uk/subscribe',
+	},
 	continueReading: 'Keep reading The Observer',
 	continueReadingHref: 'https://observer.co.uk/',
 	fallbackSupporterName: 'supporter',

@@ -84,6 +84,12 @@ const pauseBannerBodyFullWidthCss = css`
 	}
 `;
 
+const pauseBannerBodyObserverCss = css`
+	${pauseBannerBodyCss};
+	${pauseBannerBodyFullWidthCss};
+	${textSans17};
+`;
+
 const pauseBannerGraphicCss = css`
 	display: flex;
 	align-items: flex-end;
@@ -311,10 +317,7 @@ export const SelfServeCancellationAlternatives = ({
 					<p
 						css={
 							hidePauseGraphic
-								? [
-										pauseBannerBodyCss,
-										pauseBannerBodyFullWidthCss,
-								  ]
+								? pauseBannerBodyObserverCss
 								: pauseBannerBodyCss
 						}
 					>
