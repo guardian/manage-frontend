@@ -27,7 +27,6 @@ export const getExtraAccountsProduct = (
 		.filter(isProduct)
 		.find(
 			(product) =>
-				!product.subscription.cancelledAt &&
 				isEligibleForExtraAccounts(product.mmaProductKey) &&
 				product.subscription.readerType != 'Gift',
 		);
