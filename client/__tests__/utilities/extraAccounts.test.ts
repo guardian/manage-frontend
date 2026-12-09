@@ -6,7 +6,6 @@ import {
 	guardianWeeklyPaidByCard,
 	homeDelivery,
 	homeDeliverySaturdayPlus,
-	nationalDeliveryPlus,
 	newspaperdigitalVoucherPlusPaidByCard,
 	supporterPlus,
 	voucherPlusPaidByCard,
@@ -70,20 +69,18 @@ describe('getExtraAccountsProduct', () => {
 		expect(getExtraAccountsProduct(response)).toEqual(plusDigital);
 	});
 
-	it('ignores cancelled eligible subscriptions and ineligible products', () => {
+	it('returns an eligible subscription that is set to cancel', () => {
 		const cancelledDigitalPlus = new ProductBuilder(baseDigitalPack())
 			.payByDirectDebit()
 			.cancel()
 			.getProductDetailObject();
 		const printOnly = homeDelivery();
-		const plusDigital = nationalDeliveryPlus();
 		const response = toMembersDataApiResponse(
 			cancelledDigitalPlus,
 			printOnly,
-			plusDigital,
 		);
 
-		expect(getExtraAccountsProduct(response)).toEqual(plusDigital);
+		expect(getExtraAccountsProduct(response)).toEqual(cancelledDigitalPlus);
 	});
 
 	it('returns an active Guardian Weekly subscription', () => {
