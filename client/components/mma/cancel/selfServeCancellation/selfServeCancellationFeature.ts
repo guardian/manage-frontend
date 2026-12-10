@@ -14,9 +14,9 @@ const unitedKingdomCountries = new Set(['united kingdom', 'uk']);
 // membersDataAllowed: when selfServiceCancellation.isAllowed stops blocking.
 // timing: cancellation-date, the shared cancellation preview, or immediate.
 // Journey and members-data handling match for all-access digital, Digital
-// Plus, and recurring contributions. Contributions use the preview now.
-// All-access and Digital Plus stay immediate until that preview exists
-// for them, and switching either one is a change to its rollout field.
+// Plus, and recurring contributions. Contributions and all-access digital
+// use the preview. Digital Plus stays immediate until that preview exists
+// for it, and switching it is a change to its rollout field.
 type JourneyRollout = 'flag' | 'liveOutsideUk';
 type MembersDataRollout = 'ignore' | 'untilFlag' | 'ignoreOutsideUk';
 type TimingRollout = 'immediate' | 'effectiveDate' | 'cancellationPreview';
@@ -37,7 +37,13 @@ export const isRecurringContributionProduct = (
 	productType: ProductType,
 ): boolean => productType.productType === 'contributions';
 
-const digitalRollout: SelfServeCancellationRollout = {
+const allAccessDigitalRollout: SelfServeCancellationRollout = {
+	journey: 'flag',
+	membersDataAllowed: 'untilFlag',
+	timing: 'cancellationPreview',
+};
+
+const digitalPlusRollout: SelfServeCancellationRollout = {
 	journey: 'flag',
 	membersDataAllowed: 'untilFlag',
 	timing: 'immediate',
@@ -74,11 +80,11 @@ const rolloutFor = (
 	if (isRecurringContributionProduct(productType)) {
 		return contributionRollout;
 	}
-	if (
-		isAllAccessDigitalProduct(productType) ||
-		isDigitalPlusProduct(productType)
-	) {
-		return digitalRollout;
+	if (isAllAccessDigitalProduct(productType)) {
+		return allAccessDigitalRollout;
+	}
+	if (isDigitalPlusProduct(productType)) {
+		return digitalPlusRollout;
 	}
 	if (!hasSelfServeCancellationFlow(productType)) {
 		return null;

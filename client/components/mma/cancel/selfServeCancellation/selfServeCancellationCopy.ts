@@ -937,12 +937,25 @@ const confirmCopyByClass: Record<
 	},
 };
 
+const immediateAllAccessWithoutRefund = (
+	copy: SelfServeCancellationConfirmCopy,
+): SelfServeCancellationConfirmCopy => ({
+	...copy,
+	detailParagraphs: () => [],
+});
+
 export const getConfirmCopy = (
 	productDetail: ProductDetail | undefined,
 	variant: SelfServeCancellationReviewVariant,
+	willRefund = true,
 ): SelfServeCancellationConfirmCopy => {
 	const copyClass = copyClassFor(productDetail);
-	const copy = confirmCopyByClass[copyClass][variant];
+	const copy =
+		copyClass === 'allAccessDigital' && variant !== 'soft' && !willRefund
+			? immediateAllAccessWithoutRefund(
+					confirmCopyByClass[copyClass][variant],
+			  )
+			: confirmCopyByClass[copyClass][variant];
 	const refundAmount = formatNextPaymentPrice(productDetail);
 	if (
 		!refundAmount ||
@@ -993,11 +1006,30 @@ const successCopyFor: Record<
 		observerSuccessCopy(mode),
 };
 
+const immediateAllAccessSuccess =
+	'This cancellation will take effect immediately.';
+
 export const getSuccessCopy = (
 	productDetail?: ProductDetail | null,
 	mode?: SelfServeCancellationMode,
-): SelfServeCancellationSuccessCopy =>
-	successCopyFor[copyClassFor(productDetail)](productDetail, mode);
+	willRefund = true,
+): SelfServeCancellationSuccessCopy => {
+	const copy = successCopyFor[copyClassFor(productDetail)](
+		productDetail,
+		mode,
+	);
+	if (
+		!isAllAccessDigitalCopy(productDetail) ||
+		mode === 'soft' ||
+		willRefund
+	) {
+		return copy;
+	}
+	return {
+		...copy,
+		effectiveImmediately: immediateAllAccessSuccess,
+	};
+};
 
 export const getProgressCopy = (
 	_productDetail?: ProductDetail | null,

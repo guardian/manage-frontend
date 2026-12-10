@@ -88,22 +88,28 @@ const seedJourney = (hasOutstandingCredit: boolean) => {
 const cancellationDate = (variant: ReviewVariant | 'soft' | 'hard') =>
 	variant === 'soft' ? '2026-06-01' : 'now';
 
-// All-access digital loads as immediate. These stories pin the variant so the
-// soft and hard screens can both be reviewed.
-const pinCancellationTiming = (variant: ReviewVariant | 'soft' | 'hard') => {
+// These stories pin the variant so the soft and hard screens can both be
+// reviewed. Preview products also load timing from cancellation-api.
+const pinCancellationTiming = (
+	variant: ReviewVariant | 'soft' | 'hard',
+	willRefund = false,
+) => {
 	useSelfServeCancellationStore.getState().setCancellationTiming({
 		cancellationMode: variant === 'soft' ? 'soft' : 'hard',
 		cancellationEffectiveDate: cancellationDate(variant),
-		willRefund: false,
+		willRefund: variant === 'soft' ? false : willRefund,
 	});
 };
 
-export const cancellationPreviewHandler = (variant: 'soft' | 'hard') =>
+export const cancellationPreviewHandler = (
+	variant: 'soft' | 'hard',
+	willRefund = false,
+) =>
 	http.post('/api/subscriptions/:subscriptionName/preview-cancellation', () =>
 		HttpResponse.json(
 			variant === 'soft'
 				? { type: 'scheduled', accessEndDate: '2026-06-01' }
-				: { type: 'immediate', willRefund: false },
+				: { type: 'immediate', willRefund },
 		),
 	);
 
@@ -272,6 +278,7 @@ export const offerConfirmedStory = (
 export const reviewStory = (
 	product: SelfServeCancellationStoryProduct,
 	variant: ReviewVariant,
+	willRefund = false,
 ): StoryObj<typeof ConfirmCancellation> => ({
 	name:
 		variant === 'soft'
@@ -281,7 +288,7 @@ export const reviewStory = (
 			: 'Review, hard with credit',
 	render: () => {
 		seedReader(product.productDetail);
-		pinCancellationTiming(variant);
+		pinCancellationTiming(variant, willRefund);
 		if (!seedJourney(variant === 'hardWithCredit')) {
 			return <></>;
 		}
@@ -296,11 +303,12 @@ export const reviewStory = (
 export const confirmedStory = (
 	product: SelfServeCancellationStoryProduct,
 	mode: 'soft' | 'hard',
+	willRefund = false,
 ): StoryObj<typeof ExecuteCancellation> => ({
 	name: mode === 'soft' ? 'Confirmed, soft' : 'Confirmed, hard',
 	render: () => {
 		seedReader(product.productDetail);
-		pinCancellationTiming(mode);
+		pinCancellationTiming(mode, willRefund);
 		if (!seedJourney(false)) {
 			return <></>;
 		}

@@ -74,8 +74,11 @@ const waitForTiming = async () => {
 };
 
 describe('useSelfServeCancellationLoader', () => {
-	it('sets an immediate cancellation for all-access digital without requesting a cancellation date', async () => {
+	it('uses an immediate cancellation preview for all-access digital', async () => {
 		(cancellationDateFetcher as jest.Mock).mockClear();
+		fetchMock.mockResolvedValue(
+			previewResponse({ type: 'immediate', willRefund: true }),
+		);
 		const allAccess = {
 			productType: 'supporterplus',
 			allProductsProductTypeFilterString: 'SupporterPlus',
@@ -96,8 +99,40 @@ describe('useSelfServeCancellationLoader', () => {
 		expect(
 			useSelfServeCancellationStore.getState().cancellationEffectiveDate,
 		).toBe('now');
+		expect(useSelfServeCancellationStore.getState().willRefund).toBe(true);
 		expect(cancellationDateFetcher).not.toHaveBeenCalled();
-		expect(fetchMock).not.toHaveBeenCalled();
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/api/subscriptions/A-S0009/preview-cancellation',
+			expect.objectContaining({
+				method: 'POST',
+				body: JSON.stringify({}),
+			}),
+		);
+	});
+
+	it('keeps an unpaid all-access preview immediate without a refund', async () => {
+		fetchMock.mockResolvedValue(
+			previewResponse({ type: 'immediate', willRefund: false }),
+		);
+		const allAccess = {
+			productType: 'supporterplus',
+			allProductsProductTypeFilterString: 'SupporterPlus',
+		} as unknown as ProductType;
+
+		renderHook(() =>
+			useSelfServeCancellationLoader({
+				productType: allAccess,
+				routerProductDetail: productDetail('A-S0009'),
+			}),
+		);
+
+		await waitFor(() => {
+			expect(
+				useSelfServeCancellationStore.getState().cancellationMode,
+			).toBe('hard');
+		});
+		expect(useSelfServeCancellationStore.getState().willRefund).toBe(false);
+		expect(cancellationDateFetcher).not.toHaveBeenCalled();
 	});
 
 	it('sets an immediate cancellation for Digital Plus without requesting a cancellation preview', async () => {

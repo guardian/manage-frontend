@@ -207,12 +207,10 @@ describe('self-serve cancellation feature flag', () => {
 			PRODUCT_TYPES.supporterplus.cancellation
 				?.usesSelfServeCancellationFlow,
 		).toBe(true);
-		expect(usesCancellationPreview(PRODUCT_TYPES.supporterplus)).toBe(
-			false,
-		);
+		expect(usesCancellationPreview(PRODUCT_TYPES.supporterplus)).toBe(true);
 		expect(
 			usesImmediateSelfServeCancellation(PRODUCT_TYPES.supporterplus),
-		).toBe(true);
+		).toBe(false);
 	});
 
 	it('opens Digital Plus self-serve only while the feature param is on', () => {

@@ -117,6 +117,9 @@ export const SelfServeCancellationConfirm = ({
 	const cancellationEffectiveDate = useSelfServeCancellationStore(
 		(state) => state.cancellationEffectiveDate,
 	);
+	const willRefund = useSelfServeCancellationStore(
+		(state) => state.willRefund,
+	);
 	const holidayStops = useSelfServeCancellationStore(
 		(state) => state.holidayStops,
 	);
@@ -139,7 +142,7 @@ export const SelfServeCancellationConfirm = ({
 		cancellationMode,
 		hasOutstandingCredit,
 	);
-	const copy = getConfirmCopy(productDetail, reviewVariant);
+	const copy = getConfirmCopy(productDetail, reviewVariant, willRefund);
 	const endDateBeforeBody = copy.endDatePosition === 'before';
 	const subscriptionEndDate =
 		cancellationMode === 'soft' &&

@@ -108,7 +108,10 @@ export const SelfServeCancellationSuccess = ({
 	const cancellationEffectiveDate = useSelfServeCancellationStore(
 		(state) => state.cancellationEffectiveDate,
 	);
-	const copy = getSuccessCopy(productDetail, cancellationMode);
+	const willRefund = useSelfServeCancellationStore(
+		(state) => state.willRefund,
+	);
+	const copy = getSuccessCopy(productDetail, cancellationMode, willRefund);
 	const supporterName = user?.firstName?.trim() || copy.fallbackSupporterName;
 	const cancellationDate =
 		cancellationMode === 'soft' &&

@@ -5,6 +5,7 @@ import { supporterPlus } from '@/client/fixtures/productBuilder/testProducts';
 import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
 import { PRODUCT_TYPES } from '@/shared/productTypes';
 import {
+	cancellationPreviewHandler,
 	confirmedStory,
 	discountOfferStory,
 	offerConfirmedStory,
@@ -29,6 +30,23 @@ const freeOffer: DiscountPreviewResponse = {
 	nonDiscountedPayments: [{ date: '2027-02-10', amount: 10 }],
 };
 
+const withCancellationPreview = <T extends { parameters?: { msw?: unknown } }>(
+	story: T,
+	variant: 'soft' | 'hard',
+	willRefund = false,
+) => ({
+	...story,
+	parameters: {
+		...story.parameters,
+		msw: [
+			...(Array.isArray(story.parameters?.msw)
+				? story.parameters.msw
+				: []),
+			cancellationPreviewHandler(variant, willRefund),
+		],
+	},
+});
+
 const percentageOffer: DiscountPreviewResponse = {
 	discountedPrice: 7.5,
 	discountPercentage: 25,
@@ -48,30 +66,50 @@ export default {
 	},
 } as Meta<typeof CancellationContainer>;
 
-export const Reasons = reasonsStory(product);
-export const TwoMonthsFree = discountOfferStory(product, freeOffer);
-export const OfferReview = offerReviewStory(
-	product,
-	freeOffer,
-	'Offer review, two months free',
+export const Reasons = withCancellationPreview(reasonsStory(product), 'hard');
+export const TwoMonthsFree = withCancellationPreview(
+	discountOfferStory(product, freeOffer),
+	'hard',
 );
-export const OfferReviewPercentage = offerReviewStory(
-	product,
-	percentageOffer,
-	'Offer review, percentage',
+export const OfferReview = withCancellationPreview(
+	offerReviewStory(product, freeOffer, 'Offer review, two months free'),
+	'hard',
 );
-export const OfferConfirmed = offerConfirmedStory(product, freeOffer);
-export const OfferConfirmedPercentage = offerConfirmedStory(
-	product,
-	percentageOffer,
-	'Offer confirmed, percentage',
+export const OfferReviewPercentage = withCancellationPreview(
+	offerReviewStory(product, percentageOffer, 'Offer review, percentage'),
+	'hard',
 );
-export const PercentageOff = discountOfferStory(
-	product,
-	percentageOffer,
-	'Discount offer, percentage',
+export const OfferConfirmed = withCancellationPreview(
+	offerConfirmedStory(product, freeOffer),
+	'hard',
 );
-export const ConfirmSoft = reviewStory(product, 'soft');
-export const ConfirmHard = reviewStory(product, 'hard');
-export const ConfirmedSoft = confirmedStory(product, 'soft');
-export const ConfirmedHard = confirmedStory(product, 'hard');
+export const OfferConfirmedPercentage = withCancellationPreview(
+	offerConfirmedStory(
+		product,
+		percentageOffer,
+		'Offer confirmed, percentage',
+	),
+	'hard',
+);
+export const PercentageOff = withCancellationPreview(
+	discountOfferStory(product, percentageOffer, 'Discount offer, percentage'),
+	'hard',
+);
+export const ConfirmSoft = withCancellationPreview(
+	reviewStory(product, 'soft'),
+	'soft',
+);
+export const ConfirmHard = withCancellationPreview(
+	reviewStory(product, 'hard', true),
+	'hard',
+	true,
+);
+export const ConfirmedSoft = withCancellationPreview(
+	confirmedStory(product, 'soft'),
+	'soft',
+);
+export const ConfirmedHard = withCancellationPreview(
+	confirmedStory(product, 'hard', true),
+	'hard',
+	true,
+);

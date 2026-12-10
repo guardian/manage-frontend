@@ -452,6 +452,14 @@ describe('self-serve cancellation product config', () => {
 		expect(successCopy.heading).toBe(
 			'Your subscription to Digital plus has been cancelled.',
 		);
+		expect(
+			getConfirmCopy(digitalPlus, 'hard', false)
+				.detailParagraphs()
+				.join(' '),
+		).toContain('cooling-off period');
+		expect(
+			getSuccessCopy(digitalPlus, 'hard', false).effectiveImmediately,
+		).toContain('fully refunded');
 		expect(getConfirmCopy(digitalPlus, 'soft').detailParagraphs()).toEqual(
 			getConfirmCopy(
 				product('Supporter Plus'),
@@ -537,5 +545,22 @@ describe('self-serve cancellation product config', () => {
 			'This cancellation will take effect immediately. Your last payment will be fully refunded. Please allow up to five working days for it to reach you.',
 		);
 		expect(successCopy.thankYou('test')).toBe('Thank you');
+	});
+
+	it('drops the all-access refund sentence when the preview will not refund', () => {
+		const allAccess = product('Supporter Plus');
+		const confirmCopy = getConfirmCopy(allAccess, 'hard', false);
+		const successCopy = getSuccessCopy(allAccess, 'hard', false);
+
+		expect(confirmCopy.subscriptionEndsImmediately).toBe(
+			'Your subscription will end immediately.',
+		);
+		expect(confirmCopy.detailParagraphs()).toEqual([]);
+		expect(successCopy.effectiveImmediately).toBe(
+			'This cancellation will take effect immediately.',
+		);
+		expect(successCopy.heading).toBe(
+			'Your subscription to all-access digital has been cancelled.',
+		);
 	});
 });

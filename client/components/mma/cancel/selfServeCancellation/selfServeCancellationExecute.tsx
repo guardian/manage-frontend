@@ -24,7 +24,7 @@ import type { OptionalCancellationReasonId } from '../cancellationReason';
 import { isCancelled } from '../CancellationSummary';
 import { CaseUpdateAsyncLoader, getUpdateCasePromise } from '../caseUpdate';
 import { getProgressCopy } from './selfServeCancellationCopy';
-import { isRecurringContributionProduct } from './selfServeCancellationFeature';
+import { usesCancellationPreview } from './selfServeCancellationFeature';
 import { SelfServeCancellationSuccess } from './selfServeCancellationSuccess';
 
 class PerformCancelAsyncLoader extends AsyncLoader<MembersDataApiResponse> {}
@@ -54,7 +54,7 @@ const getCancelFunc =
 			}
 		};
 
-		if (isRecurringContributionProduct(productType)) {
+		if (usesCancellationPreview(productType)) {
 			await postCancellation(
 				`/api/subscriptions/${subscriptionName}/cancel`,
 				{
@@ -63,13 +63,7 @@ const getCancelFunc =
 				},
 			);
 		} else {
-			const isSupporterPlus =
-				productType.allProductsProductTypeFilterString ===
-				'SupporterPlus';
-			const cancellationApi = isSupporterPlus
-				? '/api/supporter-plus-cancel/'
-				: '/api/cancel/';
-			await postCancellation(`${cancellationApi}${subscriptionName}`, {
+			await postCancellation(`/api/cancel/${subscriptionName}`, {
 				'Content-Type': 'application/json',
 			});
 		}
