@@ -73,7 +73,10 @@ import {
 import { CaseUpdateAsyncLoader, getUpdateCasePromise } from './caseUpdate';
 import { ContributionsCancellationFlowFinancialSaveAttempt } from './contributions/ContributionsCancellationFlowFinancialSaveAttempt';
 import { SelfServeCancellationAlternatives } from './selfServeCancellation/selfServeCancellationAlternatives';
+import { SelfServeCancellationContributionSave } from './selfServeCancellation/selfServeCancellationContributionSave';
 import { getProgressCopy } from './selfServeCancellation/selfServeCancellationCopy';
+import { SelfServeCancellationDigitalPlusOffer } from './selfServeCancellation/selfServeCancellationDigitalPlusOffer';
+import { SelfServeCancellationDiscountOffer } from './selfServeCancellation/selfServeCancellationDiscountOffer';
 import { isSelfServeCancellationJourneyEnabled } from './selfServeCancellation/selfServeCancellationFeature';
 
 const getPatchUpdateCaseFunc =
@@ -671,11 +674,11 @@ const ValidatedCancellationReasonReview = ({
 	const isTestUser = productDetail.isTestUser;
 
 	useEffect(() => {
-		if (!isContribution) {
+		if (!isContribution || isSelfServeCancellation) {
 			return;
 		}
-		// The preview result isn't used by the journey yet, so a failure is
-		// reported but never blocks the user from continuing to cancel.
+		// Legacy journey only. The self-serve loader already applied this
+		// preview. A failure here is reported and never blocks cancellation.
 		(async () => {
 			try {
 				const response = await fetchWithDefaultParameters(
@@ -699,7 +702,7 @@ const ValidatedCancellationReasonReview = ({
 				Sentry.captureException(error);
 			}
 		})();
-	}, [isContribution, subscriptionId, isTestUser]);
+	}, [isContribution, isSelfServeCancellation, isTestUser, subscriptionId]);
 
 	const displayedReasonId =
 		selectedReasonId === 'mma_cancellation_default'
@@ -842,6 +845,24 @@ const ValidatedCancellationReasonReview = ({
 		(featureSwitches.contributionCancellationPause &&
 			productType.productType === 'contributions');
 
+	const selfServeCancellationStep = () => {
+		if (productType.productType === 'supporterplus') {
+			return <SelfServeCancellationDiscountOffer />;
+		}
+		if (productType.productType === 'digipack') {
+			return <SelfServeCancellationDigitalPlusOffer />;
+		}
+		if (productType.productType === 'contributions') {
+			return <SelfServeCancellationContributionSave />;
+		}
+		return (
+			<SelfServeCancellationAlternatives
+				productType={productType}
+				isTestUser={productDetail.isTestUser}
+			/>
+		);
+	};
+
 	return (
 		<>
 			{!isSelfServeCancellation && (
@@ -884,10 +905,7 @@ const ValidatedCancellationReasonReview = ({
 						/>
 					)
 				) : isSelfServeCancellation ? (
-					<SelfServeCancellationAlternatives
-						productType={productType}
-						isTestUser={productDetail.isTestUser}
-					/>
+					selfServeCancellationStep()
 				) : (
 					<>
 						<Heading

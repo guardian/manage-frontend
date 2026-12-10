@@ -6,7 +6,10 @@ import type {
 	MembersDataApiResponse,
 	ProductDetail,
 } from '../../../../../shared/productResponse';
-import { isProduct } from '../../../../../shared/productResponse';
+import {
+	isProduct,
+	MDA_TEST_USER_HEADER,
+} from '../../../../../shared/productResponse';
 import type {
 	ProductType,
 	ProductTypeWithCancellationFlow,
@@ -21,6 +24,7 @@ import type { OptionalCancellationReasonId } from '../cancellationReason';
 import { isCancelled } from '../CancellationSummary';
 import { CaseUpdateAsyncLoader, getUpdateCasePromise } from '../caseUpdate';
 import { getProgressCopy } from './selfServeCancellationCopy';
+import { usesCancellationPreview } from './selfServeCancellationFeature';
 import { SelfServeCancellationSuccess } from './selfServeCancellationSuccess';
 
 class PerformCancelAsyncLoader extends AsyncLoader<MembersDataApiResponse> {}
@@ -30,22 +34,39 @@ const getCancelFunc =
 		subscriptionName: string,
 		productType: ProductType,
 		reason: OptionalCancellationReasonId,
+		isTestUser: boolean,
 		withSubscriptionResponseFetcher: () => Promise<Response>,
 	) =>
 	async () => {
-		const isSupporterPlus =
-			productType.allProductsProductTypeFilterString === 'SupporterPlus';
-		const cancellationApi = isSupporterPlus
-			? '/api/supporter-plus-cancel/'
-			: '/api/cancel/';
-		await fetchWithDefaultParameters(
-			`${cancellationApi}${subscriptionName}`,
-			{
+		const postCancellation = async (
+			url: string,
+			headers: Record<string, string>,
+		) => {
+			const response = await fetchWithDefaultParameters(url, {
 				method: 'POST',
 				body: JSON.stringify({ reason }),
-				headers: { 'Content-Type': 'application/json' },
-			},
-		);
+				headers,
+			});
+			if (!response.ok) {
+				throw new Error(
+					`Cancellation failed with status ${response.status}`,
+				);
+			}
+		};
+
+		if (usesCancellationPreview(productType)) {
+			await postCancellation(
+				`/api/subscriptions/${subscriptionName}/cancel`,
+				{
+					'Content-Type': 'application/json',
+					[MDA_TEST_USER_HEADER]: `${isTestUser}`,
+				},
+			);
+		} else {
+			await postCancellation(`/api/cancel/${subscriptionName}`, {
+				'Content-Type': 'application/json',
+			});
+		}
 
 		return await withSubscriptionResponseFetcher();
 	};
@@ -193,6 +214,7 @@ export const SelfServeCancellationExecute = ({
 					productDetail.subscription.subscriptionId,
 					productType,
 					selectedReasonId,
+					productDetail.isTestUser,
 					createProductDetailFetcher(
 						productType.allProductsProductTypeFilterString,
 						productDetail.subscription.subscriptionId,

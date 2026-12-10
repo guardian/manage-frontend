@@ -179,6 +179,14 @@ const tabletAndUpPreviousButtonCss = css`
 export const SelfServeCancellationReasonPicker = () => {
 	const cancellationContext = useCancellationContext();
 	const productDetail = cancellationContext.productDetail;
+	const productType = cancellationContext.productType;
+	const reasons =
+		(productType.productType === 'supporterplus' ||
+			productType.productType === 'contributions' ||
+			productType.productType === 'digipack') &&
+		productType.cancellation.reasons
+			? productType.cancellation.reasons
+			: CANCELLATION_REASONS.printProducts;
 	const storedSelectedReasonId = useSelfServeCancellationStore(
 		(state) => state.selectedReasonId,
 	);
@@ -262,7 +270,7 @@ export const SelfServeCancellationReasonPicker = () => {
 									orientation="vertical"
 									cssOverrides={reasonRadioGroupCss}
 								>
-									{CANCELLATION_REASONS.printProducts.map(
+									{reasons.map(
 										(reason: CancellationReason) => (
 											<Radio
 												key={reason.reasonId}

@@ -1,13 +1,17 @@
 import type { StoryObj } from '@storybook/react';
 import { http, HttpResponse } from 'msw';
+import { Route } from 'react-router-dom';
 import { CancellationContainer } from '@/client/components/mma/cancel/CancellationContainer';
 import { CancellationReasonReview } from '@/client/components/mma/cancel/CancellationReasonReview';
 import { CancellationReasonSelection } from '@/client/components/mma/cancel/CancellationReasonSelection';
+import { SelfServeCancellationOfferConfirmed } from '@/client/components/mma/cancel/selfServeCancellation/selfServeCancellationOfferConfirmed';
+import { SelfServeCancellationOfferReview } from '@/client/components/mma/cancel/selfServeCancellation/selfServeCancellationOfferReview';
 import { ConfirmCancellation } from '@/client/components/mma/cancel/stages/ConfirmCancellation';
 import { ExecuteCancellation } from '@/client/components/mma/cancel/stages/ExecuteCancellation';
 import { toMembersDataApiResponse } from '@/client/fixtures/mdapiResponse';
 import { useAccountStore } from '@/client/stores/AccountStore';
 import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancellationStore';
+import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
 import { featureSwitches } from '@/shared/featureSwitches';
 import type { ProductDetail } from '@/shared/productResponse';
 import { PRODUCT_TYPES, type ProductType } from '@/shared/productTypes';
@@ -84,6 +88,31 @@ const seedJourney = (hasOutstandingCredit: boolean) => {
 const cancellationDate = (variant: ReviewVariant | 'soft' | 'hard') =>
 	variant === 'soft' ? '2026-06-01' : 'now';
 
+// These stories pin the variant so the soft and hard screens can both be
+// reviewed. Preview products also load timing from cancellation-api.
+const pinCancellationTiming = (
+	variant: ReviewVariant | 'soft' | 'hard',
+	willRefund = false,
+) => {
+	useSelfServeCancellationStore.getState().setCancellationTiming({
+		cancellationMode: variant === 'soft' ? 'soft' : 'hard',
+		cancellationEffectiveDate: cancellationDate(variant),
+		willRefund: variant === 'soft' ? false : willRefund,
+	});
+};
+
+export const cancellationPreviewHandler = (
+	variant: 'soft' | 'hard',
+	willRefund = false,
+) =>
+	http.post('/api/subscriptions/:subscriptionName/preview-cancellation', () =>
+		HttpResponse.json(
+			variant === 'soft'
+				? { type: 'scheduled', accessEndDate: '2026-06-01' }
+				: { type: 'immediate', willRefund },
+		),
+	);
+
 const dateHandler = (variant: ReviewVariant | 'soft' | 'hard') =>
 	http.get('/api/cancellation-date/**', () =>
 		HttpResponse.json({
@@ -140,9 +169,116 @@ export const pauseStory = (
 	},
 });
 
+export const discountOfferStory = (
+	product: SelfServeCancellationStoryProduct,
+	preview: DiscountPreviewResponse,
+	name = 'Discount offer',
+): StoryObj<typeof CancellationReasonReview> => ({
+	name,
+	render: () => {
+		seedReader(product.productDetail);
+		seedJourney(false);
+		return <CancellationReasonReview />;
+	},
+	parameters: {
+		msw: [
+			dateHandler('hard'),
+			http.post('/api/case', () => HttpResponse.json({ id: 'caseId' })),
+			http.post('/api/discounts/preview-discount', () =>
+				HttpResponse.json(preview),
+			),
+			http.post(
+				'/api/discounts/apply-discount',
+				() => new HttpResponse(null, { status: 200 }),
+			),
+			http.patch('/api/case/**', () =>
+				HttpResponse.json({ id: 'caseId' }),
+			),
+		],
+		...containerParameters(product),
+		reactRouter: {
+			...containerParameters(product).reactRouter,
+			location: `/cancel/${product.productType.urlPart}/review`,
+			path: `/cancel/${product.productType.urlPart}`,
+			storyPath: 'review',
+			routes: (
+				<>
+					<Route
+						path="offer-review"
+						element={<SelfServeCancellationOfferReview />}
+					/>
+					<Route
+						path="offer-confirmed"
+						element={<SelfServeCancellationOfferConfirmed />}
+					/>
+					<Route
+						path="confirm"
+						element={<div>Continue to cancel</div>}
+					/>
+				</>
+			),
+		},
+	},
+});
+
+export const offerReviewStory = (
+	product: SelfServeCancellationStoryProduct,
+	preview: DiscountPreviewResponse,
+	name: string,
+): StoryObj<typeof SelfServeCancellationOfferReview> => ({
+	name,
+	render: () => {
+		seedReader(product.productDetail);
+		return <SelfServeCancellationOfferReview />;
+	},
+	parameters: {
+		...containerParameters(product),
+		reactRouter: {
+			...containerParameters(product).reactRouter,
+			state: {
+				productDetail: product.productDetail,
+				...preview,
+			},
+		},
+	},
+});
+
+export const offerConfirmedStory = (
+	product: SelfServeCancellationStoryProduct,
+	preview: DiscountPreviewResponse,
+	name = 'Offer confirmed',
+): StoryObj<typeof SelfServeCancellationOfferConfirmed> => ({
+	name,
+	render: () => {
+		seedReader(product.productDetail);
+		useSelfServeCancellationStore.setState({
+			selectedReasonId: 'mma_editorial',
+			cancellationFeedback: '',
+			caseId: 'caseId',
+		});
+		return <SelfServeCancellationOfferConfirmed />;
+	},
+	parameters: {
+		msw: [
+			http.patch('/api/case/**', () =>
+				HttpResponse.json({ id: 'caseId' }),
+			),
+		],
+		...containerParameters(product),
+		reactRouter: {
+			...containerParameters(product).reactRouter,
+			state: {
+				productDetail: product.productDetail,
+				...preview,
+			},
+		},
+	},
+});
+
 export const reviewStory = (
 	product: SelfServeCancellationStoryProduct,
 	variant: ReviewVariant,
+	willRefund = false,
 ): StoryObj<typeof ConfirmCancellation> => ({
 	name:
 		variant === 'soft'
@@ -152,6 +288,7 @@ export const reviewStory = (
 			: 'Review, hard with credit',
 	render: () => {
 		seedReader(product.productDetail);
+		pinCancellationTiming(variant, willRefund);
 		if (!seedJourney(variant === 'hardWithCredit')) {
 			return <></>;
 		}
@@ -166,10 +303,12 @@ export const reviewStory = (
 export const confirmedStory = (
 	product: SelfServeCancellationStoryProduct,
 	mode: 'soft' | 'hard',
+	willRefund = false,
 ): StoryObj<typeof ExecuteCancellation> => ({
 	name: mode === 'soft' ? 'Confirmed, soft' : 'Confirmed, hard',
 	render: () => {
 		seedReader(product.productDetail);
+		pinCancellationTiming(mode, willRefund);
 		if (!seedJourney(false)) {
 			return <></>;
 		}
@@ -189,6 +328,16 @@ export const confirmedStory = (
 			http.post(
 				'/api/cancel/**',
 				() => new HttpResponse(null, { status: 201 }),
+			),
+			http.post('/api/subscriptions/:subscriptionName/cancel', () =>
+				HttpResponse.json({
+					type: 'immediate',
+					willRefund: false,
+				}),
+			),
+			http.post(
+				'/api/supporter-plus-cancel/**',
+				() => new HttpResponse(null, { status: 200 }),
 			),
 		],
 		...containerParameters(product),

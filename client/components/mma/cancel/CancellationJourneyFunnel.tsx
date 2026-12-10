@@ -14,6 +14,7 @@ import { ContactUsToCancel } from './ContactUsToCancel';
 import {
 	cancelsWithoutSelfServeFlag,
 	isCancellationEntryOpen,
+	isSelfServeCancellationJourneyEnabled,
 } from './selfServeCancellation/selfServeCancellationFeature';
 
 function productHasEarlySaveJourney(productTypeKey: ProductTypeKeys): boolean {
@@ -56,7 +57,8 @@ export const CancellationJourneyFunnel = () => {
 
 	if (
 		!routerState?.dontShowOffer &&
-		productHasEarlySaveJourney(productTypeKey)
+		productHasEarlySaveJourney(productTypeKey) &&
+		!isSelfServeCancellationJourneyEnabled(productType, productDetail)
 	) {
 		return <Navigate to="./landing" state={{ ...routerState }} />;
 	}

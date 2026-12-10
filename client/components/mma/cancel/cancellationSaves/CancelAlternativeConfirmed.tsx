@@ -31,6 +31,8 @@ import {
 	useCancellationContext,
 } from '../CancellationContainer';
 import { getUpdateCasePromise } from '../caseUpdate';
+import { isSelfServeCancellationJourneyEnabled } from '../selfServeCancellation/selfServeCancellationFeature';
+import { SelfServeCancellationOfferConfirmed } from '../selfServeCancellation/selfServeCancellationOfferConfirmed';
 
 interface RouterState extends DiscountPreviewResponse {
 	caseId: string;
@@ -177,6 +179,14 @@ const updateSalesforceCase = async (
 };
 
 export const CancelAlternativeConfirmed = () => {
+	const { productType, productDetail } = useCancellationContext();
+	if (isSelfServeCancellationJourneyEnabled(productType, productDetail)) {
+		return <SelfServeCancellationOfferConfirmed />;
+	}
+	return <LegacyCancelAlternativeConfirmed />;
+};
+
+const LegacyCancelAlternativeConfirmed = () => {
 	const location = useLocation();
 	const routerState = location.state as RouterState;
 	const navigate = useNavigate();
