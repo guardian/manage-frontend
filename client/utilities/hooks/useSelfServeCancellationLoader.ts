@@ -11,13 +11,9 @@ import {
 import type { ProductType } from '../../../shared/productTypes';
 import type { CancellationDateResponse } from '../../components/mma/cancel/cancellationDateResponse';
 import { cancellationDateFetcher } from '../../components/mma/cancel/cancellationDateResponse';
-import {
-	usesCancellationPreview,
-	usesImmediateSelfServeCancellation,
-} from '../../components/mma/cancel/selfServeCancellation/selfServeCancellationFeature';
+import { usesCancellationPreview } from '../../components/mma/cancel/selfServeCancellation/selfServeCancellationFeature';
 import {
 	cancellationModeFromEffectiveDate,
-	immediateCancellationTiming,
 	isCancellationPreviewResponse,
 	timingFromCancellationPreview,
 } from '../../components/mma/cancel/selfServeCancellation/selfServeCancellationTiming';
@@ -26,12 +22,6 @@ import { useAccountStore } from '../../stores/AccountStore';
 import { useSelfServeCancellationStore } from '../../stores/SelfServeCancellationStore';
 import { fetchWithDefaultParameters } from '../fetch';
 import { createProductDetailFetcher } from '../productUtils';
-
-const setImmediateCancellationTiming = () => {
-	useSelfServeCancellationStore
-		.getState()
-		.setCancellationTiming(immediateCancellationTiming());
-};
 
 const resolveCancellationTiming = async (
 	subscriptionId: string,
@@ -221,10 +211,6 @@ export const useSelfServeCancellationLoader = ({
 				loadPreview(subscriptionId, isTestUser);
 				return;
 			}
-			if (usesImmediateSelfServeCancellation(productType)) {
-				setImmediateCancellationTiming();
-				return;
-			}
 			loadTiming(subscriptionId);
 		},
 		[loadPreview, loadTiming, productType],
@@ -294,12 +280,7 @@ export const useSelfServeCancellationLoader = ({
 							loadedSubscription,
 							activeProducts[0].isTestUser,
 					  )
-					: usesImmediateSelfServeCancellation(productType)
-					? true
 					: await resolveCancellationTiming(loadedSubscription);
-				if (usesImmediateSelfServeCancellation(productType)) {
-					setImmediateCancellationTiming();
-				}
 				setState({
 					isLoading: false,
 					shouldRedirect: false,

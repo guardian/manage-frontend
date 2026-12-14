@@ -937,12 +937,16 @@ const confirmCopyByClass: Record<
 	},
 };
 
-const immediateAllAccessWithoutRefund = (
+const immediateDigitalWithoutRefund = (
 	copy: SelfServeCancellationConfirmCopy,
 ): SelfServeCancellationConfirmCopy => ({
 	...copy,
 	detailParagraphs: () => [],
 });
+
+const dropsDigitalRefundCopy = (
+	copyClass: SelfServeCancellationCopyClass,
+): boolean => copyClass === 'allAccessDigital' || copyClass === 'digitalPlus';
 
 export const getConfirmCopy = (
 	productDetail: ProductDetail | undefined,
@@ -951,8 +955,8 @@ export const getConfirmCopy = (
 ): SelfServeCancellationConfirmCopy => {
 	const copyClass = copyClassFor(productDetail);
 	const copy =
-		copyClass === 'allAccessDigital' && variant !== 'soft' && !willRefund
-			? immediateAllAccessWithoutRefund(
+		dropsDigitalRefundCopy(copyClass) && variant !== 'soft' && !willRefund
+			? immediateDigitalWithoutRefund(
 					confirmCopyByClass[copyClass][variant],
 			  )
 			: confirmCopyByClass[copyClass][variant];
@@ -1006,7 +1010,7 @@ const successCopyFor: Record<
 		observerSuccessCopy(mode),
 };
 
-const immediateAllAccessSuccess =
+const immediateDigitalSuccess =
 	'This cancellation will take effect immediately.';
 
 export const getSuccessCopy = (
@@ -1019,7 +1023,7 @@ export const getSuccessCopy = (
 		mode,
 	);
 	if (
-		!isAllAccessDigitalCopy(productDetail) ||
+		!dropsDigitalRefundCopy(copyClassFor(productDetail)) ||
 		mode === 'soft' ||
 		willRefund
 	) {
@@ -1027,7 +1031,7 @@ export const getSuccessCopy = (
 	}
 	return {
 		...copy,
-		effectiveImmediately: immediateAllAccessSuccess,
+		effectiveImmediately: immediateDigitalSuccess,
 	};
 };
 

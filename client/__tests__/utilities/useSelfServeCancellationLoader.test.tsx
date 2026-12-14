@@ -135,8 +135,11 @@ describe('useSelfServeCancellationLoader', () => {
 		expect(cancellationDateFetcher).not.toHaveBeenCalled();
 	});
 
-	it('sets an immediate cancellation for Digital Plus without requesting a cancellation preview', async () => {
+	it('uses an immediate cancellation preview for Digital Plus', async () => {
 		(cancellationDateFetcher as jest.Mock).mockClear();
+		fetchMock.mockResolvedValue(
+			previewResponse({ type: 'immediate', willRefund: true }),
+		);
 		const digitalPlus = {
 			productType: 'digipack',
 			allProductsProductTypeFilterString: 'DigitalPack',
@@ -154,8 +157,43 @@ describe('useSelfServeCancellationLoader', () => {
 				useSelfServeCancellationStore.getState().cancellationMode,
 			).toBe('hard');
 		});
+		expect(
+			useSelfServeCancellationStore.getState().cancellationEffectiveDate,
+		).toBe('now');
+		expect(useSelfServeCancellationStore.getState().willRefund).toBe(true);
 		expect(cancellationDateFetcher).not.toHaveBeenCalled();
-		expect(fetchMock).not.toHaveBeenCalled();
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/api/subscriptions/A-S0010/preview-cancellation',
+			expect.objectContaining({
+				method: 'POST',
+				body: JSON.stringify({}),
+			}),
+		);
+	});
+
+	it('keeps an unpaid Digital Plus preview immediate without a refund', async () => {
+		fetchMock.mockResolvedValue(
+			previewResponse({ type: 'immediate', willRefund: false }),
+		);
+		const digitalPlus = {
+			productType: 'digipack',
+			allProductsProductTypeFilterString: 'DigitalPack',
+		} as unknown as ProductType;
+
+		renderHook(() =>
+			useSelfServeCancellationLoader({
+				productType: digitalPlus,
+				routerProductDetail: productDetail('A-S0010'),
+			}),
+		);
+
+		await waitFor(() => {
+			expect(
+				useSelfServeCancellationStore.getState().cancellationMode,
+			).toBe('hard');
+		});
+		expect(useSelfServeCancellationStore.getState().willRefund).toBe(false);
+		expect(cancellationDateFetcher).not.toHaveBeenCalled();
 	});
 
 	it('uses an immediate cancellation preview for a recurring contribution', async () => {

@@ -452,14 +452,16 @@ describe('self-serve cancellation product config', () => {
 		expect(successCopy.heading).toBe(
 			'Your subscription to Digital plus has been cancelled.',
 		);
+		expect(confirmCopy.detailParagraphs().join(' ')).toContain(
+			'cooling-off period',
+		);
+		expect(successCopy.effectiveImmediately).toContain('fully refunded');
 		expect(
-			getConfirmCopy(digitalPlus, 'hard', false)
-				.detailParagraphs()
-				.join(' '),
-		).toContain('cooling-off period');
+			getConfirmCopy(digitalPlus, 'hard', false).detailParagraphs(),
+		).toEqual([]);
 		expect(
 			getSuccessCopy(digitalPlus, 'hard', false).effectiveImmediately,
-		).toContain('fully refunded');
+		).toBe('This cancellation will take effect immediately.');
 		expect(getConfirmCopy(digitalPlus, 'soft').detailParagraphs()).toEqual(
 			getConfirmCopy(
 				product('Supporter Plus'),

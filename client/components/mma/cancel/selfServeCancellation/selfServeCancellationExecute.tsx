@@ -109,6 +109,36 @@ const returnToAccountButtonCss = css`
 	margin-top: ${space[6]}px;
 `;
 
+const findReturnedProduct = (
+	mdapiResponse: MembersDataApiResponse,
+	subscriptionId: string,
+): ProductDetail | undefined =>
+	mdapiResponse.products.find(
+		(product): product is ProductDetail =>
+			isProduct(product) &&
+			product.subscription.subscriptionId === subscriptionId,
+	);
+
+// Members-data removes some cancelled products, including Digital Plus,
+// from the subscription response. The older flow treats that missing
+// product as a successful cancellation.
+export const cancellationOutcomeProduct = (
+	mdapiResponse: MembersDataApiResponse,
+	productDetailBeforeCancelling: ProductDetail,
+): ProductDetail => {
+	const updatedProductDetail = findReturnedProduct(
+		mdapiResponse,
+		productDetailBeforeCancelling.subscription.subscriptionId,
+	);
+	if (updatedProductDetail) {
+		return updatedProductDetail;
+	}
+	return {
+		...productDetailBeforeCancelling,
+		subscription: {} as ProductDetail['subscription'],
+	};
+};
+
 const getCaseUpdatingSelfServeCancellationSummary =
 	(
 		productType: ProductType,
@@ -116,19 +146,19 @@ const getCaseUpdatingSelfServeCancellationSummary =
 		caseId?: string,
 	) =>
 	(mdapiResponse: MembersDataApiResponse) => {
-		const updatedProductDetail =
-			mdapiResponse.products.find(
-				(product): product is ProductDetail =>
-					isProduct(product) &&
-					product.subscription.subscriptionId ===
-						productDetailBeforeCancelling.subscription
-							.subscriptionId,
-			) ?? productDetailBeforeCancelling;
+		const updatedProductDetail = cancellationOutcomeProduct(
+			mdapiResponse,
+			productDetailBeforeCancelling,
+		);
+		const returnedProduct = findReturnedProduct(
+			mdapiResponse,
+			productDetailBeforeCancelling.subscription.subscriptionId,
+		);
 
 		const render = () => (
 			<SelfServeCancellationSuccess
 				productType={productType}
-				productDetail={updatedProductDetail}
+				productDetail={returnedProduct ?? productDetailBeforeCancelling}
 			/>
 		);
 		const progressCopy = getProgressCopy(productDetailBeforeCancelling);

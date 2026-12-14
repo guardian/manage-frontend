@@ -48,6 +48,7 @@ describe('Cancel Digital Plus self-serve', () => {
 
 		cy.findByText('Manage subscription').click();
 		cy.findByText('Cancel subscription').click();
+		cy.wait('@preview_cancellation');
 		cy.findByRole('radio', {
 			name: 'I am unhappy with Guardian journalism',
 		}).click();
@@ -106,9 +107,19 @@ describe('Cancel Digital Plus self-serve', () => {
 			body: { cancellationEffectiveDate: '2022-02-05' },
 		}).as('get_cancellation_date');
 
+		cy.intercept('POST', '/api/subscriptions/*/preview-cancellation', {
+			statusCode: 200,
+			body: { type: 'immediate', willRefund: true },
+		}).as('preview_cancellation');
+
+		cy.intercept('POST', '/api/subscriptions/*/cancel', {
+			statusCode: 200,
+			body: { type: 'immediate', willRefund: true },
+		}).as('cancel_digital_plus');
+
 		cy.intercept('POST', 'api/cancel/**', {
 			statusCode: 200,
-		}).as('cancel_digital_plus');
+		}).as('cancel_digital_plus_legacy');
 
 		cy.intercept('POST', 'api/discounts/apply-discount', {
 			statusCode: 200,
@@ -146,7 +157,9 @@ describe('Cancel Digital Plus self-serve', () => {
 		);
 		cy.findByRole('button', { name: 'Confirm cancellation' }).click();
 
-		cy.wait('@cancel_digital_plus');
+		cy.wait('@cancel_digital_plus')
+			.its('request.body')
+			.should('deep.equal', { reason: 'mma_editorial' });
 		cy.wait('@create_case_in_salesforce');
 		cy.wait('@get_cancelled_product');
 
@@ -155,6 +168,7 @@ describe('Cancel Digital Plus self-serve', () => {
 		).should('exist');
 		cy.get('@get_cancellation_date.all').should('have.length', 0);
 		cy.get('@apply_discount.all').should('have.length', 0);
+		cy.get('@cancel_digital_plus_legacy.all').should('have.length', 0);
 	});
 
 	it('shows the yearly offer and claims it', () => {
@@ -191,5 +205,24 @@ describe('Cancel Digital Plus self-serve', () => {
 		).should('exist');
 		cy.findByText('What happens next?').should('not.exist');
 		cy.get('@cancel_digital_plus.all').should('have.length', 0);
+		cy.get('@cancel_digital_plus_legacy.all').should('have.length', 0);
+	});
+
+	it('uses the soft confirm copy when the preview schedules the cancellation', () => {
+		cy.intercept('POST', '/api/subscriptions/*/preview-cancellation', {
+			statusCode: 200,
+			body: { type: 'scheduled', accessEndDate: '2026-06-01' },
+		}).as('preview_cancellation');
+
+		startCancellation();
+		cy.wait('@preview_discount');
+
+		cy.findByRole('button', { name: 'Continue to cancel' }).click();
+
+		cy.findByText('Your subscription will end on 1 June 2026.').should(
+			'exist',
+		);
+		cy.get('@get_cancellation_date.all').should('have.length', 0);
+		cy.get('@cancel_digital_plus_legacy.all').should('have.length', 0);
 	});
 });

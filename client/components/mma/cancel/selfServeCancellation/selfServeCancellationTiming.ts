@@ -20,12 +20,6 @@ export const cancellationModeFromEffectiveDate = (
 	return 'soft';
 };
 
-export const immediateCancellationTiming = (): SelfServeCancellationTiming => ({
-	cancellationMode: 'hard',
-	cancellationEffectiveDate: 'now',
-	willRefund: false,
-});
-
 export const isCancellationPreviewResponse = (
 	value: unknown,
 ): value is CancellationPreviewResponse => {

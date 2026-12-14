@@ -12,14 +12,13 @@ const unitedKingdomCountries = new Set(['united kingdom', 'uk']);
 
 // journey: which screen set to render before the feature param is on.
 // membersDataAllowed: when selfServiceCancellation.isAllowed stops blocking.
-// timing: cancellation-date, the shared cancellation preview, or immediate.
-// Journey and members-data handling match for all-access digital, Digital
-// Plus, and recurring contributions. Contributions and all-access digital
-// use the preview. Digital Plus stays immediate until that preview exists
-// for it, and switching it is a change to its rollout field.
+// timing: cancellation-date, or the shared cancellation preview.
+// All-access digital, Digital Plus, and recurring contributions share one
+// rollout: the feature flag, members-data until that flag is on, and the
+// cancellation preview.
 type JourneyRollout = 'flag' | 'liveOutsideUk';
 type MembersDataRollout = 'ignore' | 'untilFlag' | 'ignoreOutsideUk';
-type TimingRollout = 'immediate' | 'effectiveDate' | 'cancellationPreview';
+type TimingRollout = 'effectiveDate' | 'cancellationPreview';
 
 interface SelfServeCancellationRollout {
 	journey: JourneyRollout;
@@ -37,19 +36,7 @@ export const isRecurringContributionProduct = (
 	productType: ProductType,
 ): boolean => productType.productType === 'contributions';
 
-const allAccessDigitalRollout: SelfServeCancellationRollout = {
-	journey: 'flag',
-	membersDataAllowed: 'untilFlag',
-	timing: 'cancellationPreview',
-};
-
-const digitalPlusRollout: SelfServeCancellationRollout = {
-	journey: 'flag',
-	membersDataAllowed: 'untilFlag',
-	timing: 'immediate',
-};
-
-const contributionRollout: SelfServeCancellationRollout = {
+const cancellationApiRollout: SelfServeCancellationRollout = {
 	journey: 'flag',
 	membersDataAllowed: 'untilFlag',
 	timing: 'cancellationPreview',
@@ -70,6 +57,11 @@ const guardianWeeklyRollout: SelfServeCancellationRollout = {
 const hasSelfServeCancellationFlow = (productType: ProductType): boolean =>
 	!!productType.cancellation?.usesSelfServeCancellationFlow;
 
+const usesCancellationApi = (productType: ProductType): boolean =>
+	isRecurringContributionProduct(productType) ||
+	isAllAccessDigitalProduct(productType) ||
+	isDigitalPlusProduct(productType);
+
 // All-access digital, Digital Plus, and recurring contributions are
 // recognised from the product type alone. Callers ask about their timing
 // before the cancellation config is present, so that classification cannot
@@ -77,14 +69,8 @@ const hasSelfServeCancellationFlow = (productType: ProductType): boolean =>
 const rolloutFor = (
 	productType: ProductType,
 ): SelfServeCancellationRollout | null => {
-	if (isRecurringContributionProduct(productType)) {
-		return contributionRollout;
-	}
-	if (isAllAccessDigitalProduct(productType)) {
-		return allAccessDigitalRollout;
-	}
-	if (isDigitalPlusProduct(productType)) {
-		return digitalPlusRollout;
+	if (usesCancellationApi(productType)) {
+		return cancellationApiRollout;
 	}
 	if (!hasSelfServeCancellationFlow(productType)) {
 		return null;
@@ -98,14 +84,6 @@ const rolloutFor = (
 export const isGatedSelfServeCancellationProduct = (
 	productType: ProductType,
 ): boolean => gatedSelfServeCancellationUrlParts.has(productType.urlPart);
-
-export const selfServeCancellationKeepsMembersDataFlag = (
-	productType: ProductType,
-): boolean => rolloutFor(productType)?.membersDataAllowed === 'untilFlag';
-
-export const usesImmediateSelfServeCancellation = (
-	productType: ProductType,
-): boolean => rolloutFor(productType)?.timing === 'immediate';
 
 export const usesCancellationPreview = (productType: ProductType): boolean =>
 	rolloutFor(productType)?.timing === 'cancellationPreview';
