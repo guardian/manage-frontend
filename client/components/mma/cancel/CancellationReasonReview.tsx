@@ -13,7 +13,7 @@ import {
 } from '@guardian/source/react-components';
 import * as Sentry from '@sentry/browser';
 import type { ChangeEvent, FC } from 'react';
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancellationStore';
 import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
@@ -772,6 +772,11 @@ const ValidatedCancellationReasonReview = ({
 	});
 
 	const caseId = cancellationCaseFetch.data?.id || '';
+	const cancellationFeedback = useSelfServeCancellationStore(
+		(state) => state.cancellationFeedback,
+	);
+	const [feedbackStored, setFeedbackStored] = useState(false);
+	const feedbackAttemptForCaseId = useRef<string | null>(null);
 
 	const isDataLoading =
 		(productType.cancellation.checkForOutstandingCredits &&
@@ -806,14 +811,43 @@ const ValidatedCancellationReasonReview = ({
 			holidayStops: holidayStopCreditFetch.data?.publicationsToRefund,
 			deliveryCredits: deliveryProblemCreditFetch.data?.results,
 		});
+
+		// Write feedback before the save step so a later case update cannot overtake it.
+		const feedback = cancellationFeedback.trim();
+		if (!feedback) {
+			setFeedbackStored(true);
+			return;
+		}
+		if (feedbackAttemptForCaseId.current === caseId) {
+			return;
+		}
+		feedbackAttemptForCaseId.current = caseId;
+		void getPatchUpdateCaseFunc(
+			productDetail.isTestUser,
+			caseId,
+			feedback,
+		)()
+			.catch(() => undefined)
+			.finally(() => {
+				setFeedbackStored(true);
+			});
 	}, [
+		cancellationFeedback,
 		caseId,
 		deliveryProblemCreditFetch.data?.results,
 		holidayStopCreditFetch.data?.publicationsToRefund,
 		isDataLoading,
 		isSelfServeCancellation,
+		productDetail.isTestUser,
 		setCaseData,
 	]);
+
+	const isAwaitingFeedback =
+		isSelfServeCancellation &&
+		!isDataLoading &&
+		!loadingHasFailed &&
+		!!caseId &&
+		!feedbackStored;
 
 	const renderSaveBody = (
 		saveBody: string[] | React.FC<SaveBodyProps>,
@@ -855,12 +889,7 @@ const ValidatedCancellationReasonReview = ({
 		if (productType.productType === 'contributions') {
 			return <SelfServeCancellationContributionSave />;
 		}
-		return (
-			<SelfServeCancellationAlternatives
-				productType={productType}
-				isTestUser={productDetail.isTestUser}
-			/>
-		);
+		return <SelfServeCancellationAlternatives productType={productType} />;
 	};
 
 	return (
@@ -893,7 +922,7 @@ const ValidatedCancellationReasonReview = ({
 				</>
 			)}
 			<WithStandardTopMargin>
-				{isDataLoading ? (
+				{isDataLoading || isAwaitingFeedback ? (
 					!loadingHasFailed && (
 						<SpinnerWithMessage
 							loadingMessage={

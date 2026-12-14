@@ -59,7 +59,9 @@ const renderReview = (
 			initialEntries={[
 				{
 					pathname: `/cancel/${urlPart}/offer-review`,
-					state: preview,
+					state: preview
+						? { ...preview, caseId: 'case-123' }
+						: preview,
 				},
 			]}
 		>
@@ -230,7 +232,7 @@ describe('SelfServeCancellationOfferReview', () => {
 				initialEntries={[
 					{
 						pathname: '/cancel/support/offer-review',
-						state: freeOffer,
+						state: { ...freeOffer, caseId: 'case-123' },
 					},
 				]}
 			>

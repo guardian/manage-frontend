@@ -145,7 +145,9 @@ describe('SelfServeCancellationContributionSave', () => {
 			screen.getByRole('button', { name: 'Yes, pause my support' }),
 		);
 
-		expect(await screen.findByText('Offer review')).toBeInTheDocument();
+		expect(
+			await screen.findByText('Offer review case-123'),
+		).toBeInTheDocument();
 	});
 
 	it('continues to confirm from the pause offer', async () => {

@@ -147,12 +147,16 @@ const termsCss = css`
 	margin-top: ${space[3]}px;
 `;
 
-const hasOfferPreview = (state: unknown): state is DiscountPreviewResponse => {
+type OfferJourneyState = DiscountPreviewResponse & { caseId: string };
+
+const hasOfferPreview = (state: unknown): state is OfferJourneyState => {
 	if (!state || typeof state !== 'object') {
 		return false;
 	}
-	const preview = state as Partial<DiscountPreviewResponse>;
+	const preview = state as Partial<OfferJourneyState>;
 	return (
+		typeof preview.caseId === 'string' &&
+		preview.caseId.trim().length > 0 &&
 		typeof preview.firstDiscountedPaymentDate === 'string' &&
 		typeof preview.nextNonDiscountedPaymentDate === 'string' &&
 		typeof preview.upToPeriods === 'number' &&

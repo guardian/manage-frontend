@@ -238,6 +238,7 @@ export const offerReviewStory = (
 			state: {
 				productDetail: product.productDetail,
 				...preview,
+				caseId: 'caseId',
 			},
 		},
 	},
@@ -254,7 +255,6 @@ export const offerConfirmedStory = (
 		useSelfServeCancellationStore.setState({
 			selectedReasonId: 'mma_editorial',
 			cancellationFeedback: '',
-			caseId: 'caseId',
 		});
 		return <SelfServeCancellationOfferConfirmed />;
 	},
@@ -270,6 +270,7 @@ export const offerConfirmedStory = (
 			state: {
 				productDetail: product.productDetail,
 				...preview,
+				caseId: 'caseId',
 			},
 		},
 	},

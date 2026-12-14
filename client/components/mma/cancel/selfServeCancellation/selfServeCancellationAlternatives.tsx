@@ -17,24 +17,15 @@ import {
 	SvgArrowRightStraight,
 	SvgChevronLeftSingle,
 } from '@guardian/source/react-components';
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { ProductTypeWithCancellationFlowMandatoryReasons } from '../../../../../shared/productTypes';
 import { useSelfServeCancellationStore } from '../../../../stores/SelfServeCancellationStore';
 import { NAV_LINKS } from '../../../shared/nav/NavConfig';
 import { ProgressStepper } from '../../shared/ProgressStepper';
-import { getUpdateCasePromise } from '../caseUpdate';
 import {
 	getAlternativesCopy,
 	pauseLinksToHolidayStop,
 } from './selfServeCancellationCopy';
-
-const getPatchUpdateCaseFunc =
-	(isTestUser: boolean, caseId: string, feedback: string) => async () =>
-		await getUpdateCasePromise(isTestUser, '_FEEDBACK', caseId, {
-			Description: feedback,
-			Subject: 'Online Cancellation Query',
-		});
 
 const pauseBannerCss = css`
 	background-color: ${palette.neutral[97]};
@@ -108,7 +99,6 @@ const pauseBannerGraphicCss = css`
 
 interface SelfServeCancellationAlternativesProps {
 	productType: ProductTypeWithCancellationFlowMandatoryReasons;
-	isTestUser: boolean;
 }
 
 const pauseTitleCss = css`
@@ -228,11 +218,8 @@ const tabletAndUpPreviousButtonCss = css`
 
 export const SelfServeCancellationAlternatives = ({
 	productType,
-	isTestUser,
 }: SelfServeCancellationAlternativesProps) => {
 	const navigate = useNavigate();
-	const [isSubmittingFeedback, setIsSubmittingFeedback] =
-		useState<boolean>(false);
 	const productDetail = useSelfServeCancellationStore(
 		(state) => state.productDetail,
 	);
@@ -241,10 +228,6 @@ export const SelfServeCancellationAlternatives = ({
 	const pauseDestination = pauseLinksToHolidayStop(productDetail)
 		? `/suspend/${productType.urlPart}`
 		: NAV_LINKS.accountOverview.link;
-	const cancellationFeedback = useSelfServeCancellationStore(
-		(state) => state.cancellationFeedback,
-	);
-	const caseId = useSelfServeCancellationStore((state) => state.caseId);
 	const pauseBannerImageSrc: { mobile: string; desktop: string } = {
 		mobile: 'https://i.guim.co.uk/img/media/203dbadbd6e0fcd4eed01370f94bf3a67d747ebd/0_0_204_162/204.png?width=204&quality=100&s=e69f374f6154453c7442d39b22efcb56',
 		desktop:
@@ -345,22 +328,7 @@ export const SelfServeCancellationAlternatives = ({
 				<Button
 					icon={<SvgArrowRightStraight />}
 					iconSide="right"
-					disabled={isSubmittingFeedback}
-					onClick={async () => {
-						if (cancellationFeedback.trim().length > 0 && caseId) {
-							setIsSubmittingFeedback(true);
-							try {
-								await getPatchUpdateCaseFunc(
-									isTestUser,
-									caseId,
-									cancellationFeedback,
-								)();
-							} catch {
-								// Continue the journey even if feedback storage fails.
-							} finally {
-								setIsSubmittingFeedback(false);
-							}
-						}
+					onClick={() => {
 						navigate('../confirm');
 					}}
 				>

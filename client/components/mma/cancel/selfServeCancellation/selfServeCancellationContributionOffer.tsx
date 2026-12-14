@@ -13,6 +13,7 @@ import {
 } from '@guardian/source/foundations';
 import { Button } from '@guardian/source/react-components';
 import { useNavigate } from 'react-router-dom';
+import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancellationStore';
 import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
 import { getMaxNonDiscountedPrice } from '@/client/utilities/discountPreview';
 import { DATE_FNS_LONG_OUTPUT_FORMAT, parseDate } from '@/shared/dates';
@@ -121,6 +122,7 @@ export const SelfServeCancellationContributionOffer = ({
 }) => {
 	const navigate = useNavigate();
 	const { productDetail } = useCancellationContext();
+	const caseId = useSelfServeCancellationStore((state) => state.caseId);
 	const mainPlan = getMainPlan(productDetail.subscription);
 	const billingPeriodForDiscount = getBillingPeriodForDiscount(
 		productDetail.subscription,
@@ -162,7 +164,9 @@ export const SelfServeCancellationContributionOffer = ({
 					<Button
 						cssOverrides={offerButtonCss}
 						onClick={() => {
-							navigate('../offer-review', { state: preview });
+							navigate('../offer-review', {
+								state: { ...preview, caseId },
+							});
 						}}
 					>
 						Yes, pause my support

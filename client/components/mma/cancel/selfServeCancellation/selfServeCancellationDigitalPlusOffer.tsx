@@ -139,6 +139,7 @@ export const SelfServeCancellationDigitalPlusOffer = () => {
 	const selectedReasonId = useSelfServeCancellationStore(
 		(state) => state.selectedReasonId,
 	);
+	const caseId = useSelfServeCancellationStore((state) => state.caseId);
 	const [preview, setPreview] = useState<DiscountPreviewResponse | null>(
 		null,
 	);
@@ -260,7 +261,7 @@ export const SelfServeCancellationDigitalPlusOffer = () => {
 					cssOverrides={offerButtonCss}
 					onClick={() => {
 						navigate('../offer-review', {
-							state: preview,
+							state: { ...preview, caseId },
 						});
 					}}
 				>

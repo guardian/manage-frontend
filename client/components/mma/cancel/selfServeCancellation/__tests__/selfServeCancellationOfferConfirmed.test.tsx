@@ -46,7 +46,9 @@ const renderConfirmed = (
 			initialEntries={[
 				{
 					pathname: '/cancel/support/offer-confirmed',
-					state: preview,
+					state: preview
+						? { ...preview, caseId: 'case-123' }
+						: preview,
 				},
 			]}
 		>
@@ -257,6 +259,7 @@ describe('SelfServeCancellationOfferConfirmed', () => {
 						state: {
 							...percentageOffer,
 							upToPeriodsType: 'month',
+							caseId: 'case-123',
 							nonDiscountedPayments: [
 								{ date: '2027-03-01', amount: 12 },
 							],
@@ -341,6 +344,7 @@ describe('SelfServeCancellationOfferConfirmed', () => {
 							discountPercentage: 25,
 							upToPeriods: 12,
 							upToPeriodsType: 'month',
+							caseId: 'case-123',
 							firstDiscountedPaymentDate: '2026-12-01',
 							nextNonDiscountedPaymentDate: '2027-12-01',
 							nonDiscountedPayments: [

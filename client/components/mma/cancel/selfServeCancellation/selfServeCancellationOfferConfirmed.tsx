@@ -15,7 +15,6 @@ import {
 } from '@guardian/source/react-components';
 import { useContext, useEffect, useRef } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancellationStore';
 import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
 import { DATE_FNS_LONG_OUTPUT_FORMAT, parseDate } from '@/shared/dates';
 import { BenefitsSection } from '../../shared/benefits/BenefitsSection';
@@ -144,12 +143,16 @@ const buttonCentredCss = css`
 	}
 `;
 
-const hasOfferPreview = (state: unknown): state is DiscountPreviewResponse => {
+type OfferJourneyState = DiscountPreviewResponse & { caseId: string };
+
+const hasOfferPreview = (state: unknown): state is OfferJourneyState => {
 	if (!state || typeof state !== 'object') {
 		return false;
 	}
-	const preview = state as Partial<DiscountPreviewResponse>;
+	const preview = state as Partial<OfferJourneyState>;
 	return (
+		typeof preview.caseId === 'string' &&
+		preview.caseId.trim().length > 0 &&
 		typeof preview.upToPeriods === 'number' &&
 		typeof preview.upToPeriodsType === 'string' &&
 		typeof preview.discountPercentage === 'number' &&
@@ -181,12 +184,11 @@ export const SelfServeCancellationOfferConfirmed = () => {
 			return;
 		}
 		hasSavedOffer.current = true;
-		const caseId = useSelfServeCancellationStore.getState().caseId;
 		const pauseInstead = isRecurringContributionProduct(productType);
 		void getUpdateCasePromise(
 			productDetail.isTestUser,
 			pauseInstead ? '_PAUSE' : '_OFFER',
-			caseId,
+			routerState.caseId,
 			pauseInstead
 				? {
 						Description: 'User paused instead of cancelling',
