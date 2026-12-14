@@ -13,9 +13,9 @@ const unitedKingdomCountries = new Set(['united kingdom', 'uk']);
 // journey: which screen set to render before the feature param is on.
 // membersDataAllowed: when selfServiceCancellation.isAllowed stops blocking.
 // timing: cancellation-date, or the shared cancellation preview.
-// All-access digital, Digital Plus, and recurring contributions share one
-// rollout: the feature flag, members-data until that flag is on, and the
-// cancellation preview.
+// All-access digital, Digital Plus, Guardian Ad-Lite, and recurring
+// contributions share one rollout: the feature flag, members-data until that
+// flag is on, and the cancellation preview.
 type JourneyRollout = 'flag' | 'liveOutsideUk';
 type MembersDataRollout = 'ignore' | 'untilFlag' | 'ignoreOutsideUk';
 type TimingRollout = 'effectiveDate' | 'cancellationPreview';
@@ -31,6 +31,9 @@ export const isAllAccessDigitalProduct = (productType: ProductType): boolean =>
 
 export const isDigitalPlusProduct = (productType: ProductType): boolean =>
 	productType.productType === 'digipack';
+
+export const isGuardianAdLiteProduct = (productType: ProductType): boolean =>
+	productType.productType === 'guardianadlite';
 
 export const isRecurringContributionProduct = (
 	productType: ProductType,
@@ -60,12 +63,13 @@ const hasSelfServeCancellationFlow = (productType: ProductType): boolean =>
 const usesCancellationApi = (productType: ProductType): boolean =>
 	isRecurringContributionProduct(productType) ||
 	isAllAccessDigitalProduct(productType) ||
-	isDigitalPlusProduct(productType);
+	isDigitalPlusProduct(productType) ||
+	isGuardianAdLiteProduct(productType);
 
-// All-access digital, Digital Plus, and recurring contributions are
-// recognised from the product type alone. Callers ask about their timing
-// before the cancellation config is present, so that classification cannot
-// wait for the flow flag.
+// All-access digital, Digital Plus, Guardian Ad-Lite, and recurring
+// contributions are recognised from the product type alone. Callers ask about
+// their timing before the cancellation config is present, so that
+// classification cannot wait for the flow flag.
 const rolloutFor = (
 	productType: ProductType,
 ): SelfServeCancellationRollout | null => {

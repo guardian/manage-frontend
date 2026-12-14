@@ -11,9 +11,11 @@ import { useCancellationContext } from './CancellationContainer';
 import type { CancellationRouterState } from './CancellationContainer';
 import { CancellationReasonSelection } from './CancellationReasonSelection';
 import { ContactUsToCancel } from './ContactUsToCancel';
+import { SelfServeCancellationAdLite } from './selfServeCancellation/selfServeCancellationAdLite';
 import {
 	cancelsWithoutSelfServeFlag,
 	isCancellationEntryOpen,
+	isGuardianAdLiteProduct,
 	isSelfServeCancellationJourneyEnabled,
 } from './selfServeCancellation/selfServeCancellationFeature';
 
@@ -81,6 +83,13 @@ export const CancellationJourneyFunnel = () => {
 				}
 			/>
 		);
+	}
+
+	if (
+		isGuardianAdLiteProduct(productType) &&
+		isSelfServeCancellationJourneyEnabled(productType, productDetail)
+	) {
+		return <SelfServeCancellationAdLite />;
 	}
 
 	if (

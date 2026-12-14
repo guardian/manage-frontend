@@ -40,7 +40,10 @@ import type {
 import { getCancellationSummary, isCancelled } from '../CancellationSummary';
 import { CaseUpdateAsyncLoader, getUpdateCasePromise } from '../caseUpdate';
 import { SelfServeCancellationExecute } from '../selfServeCancellation/selfServeCancellationExecute';
-import { isSelfServeCancellationJourneyEnabled } from '../selfServeCancellation/selfServeCancellationFeature';
+import {
+	isGuardianAdLiteProduct,
+	isSelfServeCancellationJourneyEnabled,
+} from '../selfServeCancellation/selfServeCancellationFeature';
 
 interface RouterState extends CancellationRouterState {
 	eligibleForFreePeriodOffer?: boolean;
@@ -325,6 +328,13 @@ export const ExecuteCancellation = () => {
 	const routerState = location.state as RouterState | null;
 	const { productDetail, productType } = useCancellationContext();
 	const cancellationReasonId = useContext(CancellationReasonContext);
+
+	if (
+		isGuardianAdLiteProduct(productType) &&
+		isSelfServeCancellationJourneyEnabled(productType, productDetail)
+	) {
+		return <Navigate to=".." />;
+	}
 
 	if (isSelfServeCancellationJourneyEnabled(productType, productDetail)) {
 		return (

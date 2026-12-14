@@ -1038,3 +1038,38 @@ export const getSuccessCopy = (
 export const getProgressCopy = (
 	_productDetail?: ProductDetail | null,
 ): SelfServeCancellationProgressCopy => progressCopy;
+
+export interface AdLiteCancellationCopy {
+	confirmHeading: string;
+	confirmBody: string;
+	confirmCta: string;
+	keepSubscription: string;
+	successHeading: string;
+	softEffective: (cancellationDate: string) => string;
+	hardEffectiveWithRefund: string;
+	hardEffective: string;
+	confirmationEmailLeadIn: string;
+	confirmationEmailTail: string;
+	fallbackEmail: string;
+	fallbackCancellationDate: string;
+	returnToAccount: string;
+}
+
+export const getAdLiteCancellationCopy = (): AdLiteCancellationCopy => ({
+	confirmHeading: 'Cancel your Guardian Ad-Lite subscription',
+	confirmBody:
+		'If you confirm your cancellation, you will start to see personalised advertising on the Guardian from now on.',
+	confirmCta: 'Confirm cancellation',
+	keepSubscription: 'Keep my subscription',
+	successHeading: 'Your subscription has been cancelled',
+	softEffective: (cancellationDate) =>
+		`This cancellation will take effect at the end of your current billing period, on ${cancellationDate}. Until then, you will retain your current subscription benefits.`,
+	hardEffectiveWithRefund:
+		'This cancellation will take effect immediately. Your last payment will be fully refunded. Please allow up to five working days for it to reach you.',
+	hardEffective: 'This cancellation will take effect immediately.',
+	confirmationEmailLeadIn: 'You will receive a confirmation email to',
+	confirmationEmailTail: ' in the next 24 hours.',
+	fallbackEmail: 'your registered email address',
+	fallbackCancellationDate: 'the end of your current billing period',
+	returnToAccount: 'Return to your account',
+});

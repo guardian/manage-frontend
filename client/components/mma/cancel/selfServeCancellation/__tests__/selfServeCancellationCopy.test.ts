@@ -1,6 +1,7 @@
 import type { ProductDetail, ProductTier } from '@/shared/productResponse';
 import { PRODUCT_TYPES } from '@/shared/productTypes';
 import {
+	getAdLiteCancellationCopy,
 	getAlternativesCopy,
 	getConfirmCopy,
 	getProgressCopy,
@@ -547,6 +548,44 @@ describe('self-serve cancellation product config', () => {
 			'This cancellation will take effect immediately. Your last payment will be fully refunded. Please allow up to five working days for it to reach you.',
 		);
 		expect(successCopy.thankYou('test')).toBe('Thank you');
+	});
+
+	it('uses the Ad-Lite confirm and confirmation copy', () => {
+		const copy = getAdLiteCancellationCopy();
+
+		expect(copy.confirmHeading).toBe(
+			'Cancel your Guardian Ad-Lite subscription',
+		);
+		expect(copy.confirmBody).toBe(
+			'If you confirm your cancellation, you will start to see personalised advertising on the Guardian from now on.',
+		);
+		expect(copy.confirmCta).toBe('Confirm cancellation');
+		expect(copy.keepSubscription).toBe('Keep my subscription');
+		expect(copy.successHeading).toBe(
+			'Your subscription has been cancelled',
+		);
+		expect(copy.softEffective('1 June 2026')).toBe(
+			'This cancellation will take effect at the end of your current billing period, on 1 June 2026. Until then, you will retain your current subscription benefits.',
+		);
+		expect(copy.hardEffectiveWithRefund).toBe(
+			'This cancellation will take effect immediately. Your last payment will be fully refunded. Please allow up to five working days for it to reach you.',
+		);
+		expect(copy.hardEffective).toBe(
+			'This cancellation will take effect immediately.',
+		);
+		expect(
+			`${copy.confirmationEmailLeadIn} test@test.com${copy.confirmationEmailTail}`,
+		).toBe(
+			'You will receive a confirmation email to test@test.com in the next 24 hours.',
+		);
+		expect(copy.fallbackEmail).toBe('your registered email address');
+		expect(copy.fallbackCancellationDate).toBe(
+			'the end of your current billing period',
+		);
+		expect(copy.returnToAccount).toBe('Return to your account');
+		expect(
+			PRODUCT_TYPES.guardianadlite.cancellation?.reasons,
+		).toBeUndefined();
 	});
 
 	it('drops the all-access refund sentence when the preview will not refund', () => {

@@ -8,6 +8,7 @@ import {
 	isAllAccessDigitalProduct,
 	isCancellationEntryOpen,
 	isDigitalPlusProduct,
+	isGuardianAdLiteProduct,
 	isRecurringContributionProduct,
 	isSelfServeCancellationJourneyEnabled,
 	usesCancellationPreview,
@@ -174,6 +175,9 @@ describe('self-serve cancellation feature flag', () => {
 		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.contributions)).toBe(
 			false,
 		);
+		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.guardianadlite)).toBe(
+			false,
+		);
 	});
 
 	it('opens all-access digital self-serve only while the feature param is on', () => {
@@ -230,6 +234,40 @@ describe('self-serve cancellation feature flag', () => {
 			CANCELLATION_REASONS.digipack,
 		);
 		expect(usesCancellationPreview(PRODUCT_TYPES.digipack)).toBe(true);
+	});
+
+	it('opens Guardian Ad-Lite self-serve only while the feature param is on', () => {
+		featureSwitches.selfServeCancellation = false;
+		expect(isGuardianAdLiteProduct(PRODUCT_TYPES.guardianadlite)).toBe(
+			true,
+		);
+		expect(isCancellationEntryOpen(PRODUCT_TYPES.guardianadlite)).toBe(
+			true,
+		);
+		expect(
+			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.guardianadlite),
+		).toBe(false);
+		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.guardianadlite)).toBe(
+			false,
+		);
+
+		featureSwitches.selfServeCancellation = true;
+		expect(
+			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.guardianadlite),
+		).toBe(true);
+		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.guardianadlite)).toBe(
+			true,
+		);
+		expect(
+			PRODUCT_TYPES.guardianadlite.cancellation
+				?.usesSelfServeCancellationFlow,
+		).toBe(true);
+		expect(
+			PRODUCT_TYPES.guardianadlite.cancellation?.reasons,
+		).toBeUndefined();
+		expect(usesCancellationPreview(PRODUCT_TYPES.guardianadlite)).toBe(
+			true,
+		);
 	});
 
 	it('opens recurring contribution self-serve only while the feature param is on', () => {

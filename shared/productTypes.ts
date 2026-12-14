@@ -903,6 +903,7 @@ export const PRODUCT_TYPES: Record<ProductTypeKeys, ProductType> = {
 		softOptInIDs: [SoftOptInIDs.SupportOnboarding],
 		cancellation: {
 			sfCaseProduct: 'Guardian Ad-Lite',
+			usesSelfServeCancellationFlow: true,
 			startPageBody: contributionsCancellationFlowStart,
 			onlyShowSupportSectionIfAlternateText: true,
 			alternateSupportButtonUrlSuffix: () => undefined,
