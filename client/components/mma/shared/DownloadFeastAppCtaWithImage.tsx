@@ -115,7 +115,7 @@ export const DownloadFeastAppCtaWithImage = (
 				<div css={heroImageContainerCss}>
 					<img
 						css={heroImageCss}
-						src="https://i.guim.co.uk/img/media/14360f15029bbb112058ffd8686f17aba6eae576/0_0_1360_740/1360.png?width=800&quality=75&s=e103393253b8d8d003b7e5138dfbed5f"
+						src="https://i.guim.co.uk/img/media/ca2b245cb664c56a6c3e8ad939a2567f0f36b26e/0_0_1360_792/master/1360.png?width=800&quality=75&dpr=1&s=none"
 					/>
 				</div>
 			</div>
