@@ -19,10 +19,17 @@ import { PRODUCT_TYPES, type ProductType } from '@/shared/productTypes';
 // Storybook has no URL param, so turn the self-serve journey on for these stories.
 featureSwitches.selfServeCancellation = true;
 
-// These products share one shuffled reasons list. Sort it so Chromatic snapshots stay stable.
-PRODUCT_TYPES.homedelivery.cancellation!.reasons?.sort((a, b) =>
-	a.reasonId.localeCompare(b.reasonId),
-);
+// Reasons lists are shuffled. Sort them so Chromatic snapshots stay stable.
+const sortCancellationReasons = (productType: ProductType) => {
+	productType.cancellation?.reasons?.sort((a, b) =>
+		a.reasonId.localeCompare(b.reasonId),
+	);
+};
+
+sortCancellationReasons(PRODUCT_TYPES.homedelivery);
+sortCancellationReasons(PRODUCT_TYPES.contributions);
+sortCancellationReasons(PRODUCT_TYPES.supporterplus);
+sortCancellationReasons(PRODUCT_TYPES.digipack);
 
 export interface SelfServeCancellationStoryProduct {
 	productType: ProductType;
