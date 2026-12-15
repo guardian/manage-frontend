@@ -168,19 +168,19 @@ describe('self-serve cancellation feature flag', () => {
 		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.tierthree)).toBe(
 			false,
 		);
-		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.digipack)).toBe(false);
+		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.digipack)).toBe(true);
 		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.supporterplus)).toBe(
-			false,
+			true,
 		);
 		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.contributions)).toBe(
-			false,
+			true,
 		);
 		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.guardianadlite)).toBe(
-			false,
+			true,
 		);
 	});
 
-	it('opens all-access digital self-serve only while the feature param is on', () => {
+	it('opens all-access digital self-serve without the feature param', () => {
 		featureSwitches.selfServeCancellation = false;
 		expect(isAllAccessDigitalProduct(PRODUCT_TYPES.supporterplus)).toBe(
 			true,
@@ -188,18 +188,18 @@ describe('self-serve cancellation feature flag', () => {
 		expect(isCancellationEntryOpen(PRODUCT_TYPES.supporterplus)).toBe(true);
 		expect(
 			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.supporterplus),
-		).toBe(false);
-		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.supporterplus)).toBe(
-			false,
-		);
-
-		featureSwitches.selfServeCancellation = true;
-		expect(
-			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.supporterplus),
 		).toBe(true);
 		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.supporterplus)).toBe(
 			true,
 		);
+		expect(
+			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.tierthree),
+		).toBe(false);
+		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.tierthree)).toBe(
+			false,
+		);
+
+		featureSwitches.selfServeCancellation = true;
 		expect(
 			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.tierthree),
 		).toBe(false);
@@ -213,16 +213,10 @@ describe('self-serve cancellation feature flag', () => {
 		expect(usesCancellationPreview(PRODUCT_TYPES.supporterplus)).toBe(true);
 	});
 
-	it('opens Digital Plus self-serve only while the feature param is on', () => {
+	it('opens Digital Plus self-serve without the feature param', () => {
 		featureSwitches.selfServeCancellation = false;
 		expect(isDigitalPlusProduct(PRODUCT_TYPES.digipack)).toBe(true);
 		expect(isCancellationEntryOpen(PRODUCT_TYPES.digipack)).toBe(true);
-		expect(
-			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.digipack),
-		).toBe(false);
-		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.digipack)).toBe(false);
-
-		featureSwitches.selfServeCancellation = true;
 		expect(
 			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.digipack),
 		).toBe(true);
@@ -236,7 +230,7 @@ describe('self-serve cancellation feature flag', () => {
 		expect(usesCancellationPreview(PRODUCT_TYPES.digipack)).toBe(true);
 	});
 
-	it('opens Guardian Ad-Lite self-serve only while the feature param is on', () => {
+	it('opens Guardian Ad-Lite self-serve without the feature param', () => {
 		featureSwitches.selfServeCancellation = false;
 		expect(isGuardianAdLiteProduct(PRODUCT_TYPES.guardianadlite)).toBe(
 			true,
@@ -244,14 +238,6 @@ describe('self-serve cancellation feature flag', () => {
 		expect(isCancellationEntryOpen(PRODUCT_TYPES.guardianadlite)).toBe(
 			true,
 		);
-		expect(
-			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.guardianadlite),
-		).toBe(false);
-		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.guardianadlite)).toBe(
-			false,
-		);
-
-		featureSwitches.selfServeCancellation = true;
 		expect(
 			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.guardianadlite),
 		).toBe(true);
@@ -270,20 +256,12 @@ describe('self-serve cancellation feature flag', () => {
 		);
 	});
 
-	it('opens recurring contribution self-serve only while the feature param is on', () => {
+	it('opens recurring contribution self-serve without the feature param', () => {
 		featureSwitches.selfServeCancellation = false;
 		expect(
 			isRecurringContributionProduct(PRODUCT_TYPES.contributions),
 		).toBe(true);
 		expect(isCancellationEntryOpen(PRODUCT_TYPES.contributions)).toBe(true);
-		expect(
-			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.contributions),
-		).toBe(false);
-		expect(cancelsWithoutSelfServeFlag(PRODUCT_TYPES.contributions)).toBe(
-			false,
-		);
-
-		featureSwitches.selfServeCancellation = true;
 		expect(
 			isSelfServeCancellationJourneyEnabled(PRODUCT_TYPES.contributions),
 		).toBe(true);
