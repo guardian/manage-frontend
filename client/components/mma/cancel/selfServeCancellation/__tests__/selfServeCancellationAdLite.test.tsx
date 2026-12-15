@@ -301,17 +301,17 @@ describe('SelfServeCancellationAdLite', () => {
 		).toBeInTheDocument();
 	});
 
-	it('keeps the existing confirm screen while the flag is off', () => {
+	it('renders the Ad-Lite journey from the cancel index without the feature param', () => {
 		featureSwitches.selfServeCancellation = false;
 		renderJourneyRoute('', { selectedReasonId: 'mma_other' });
 
 		expect(
-			screen.getByText(/Guardian website across your devices/),
+			screen.getByRole('heading', {
+				name: 'Cancel your Guardian Ad-Lite subscription',
+			}),
 		).toBeInTheDocument();
 		expect(
-			screen.queryByText(
-				'If you confirm your cancellation, you will start to see personalised advertising on the Guardian from now on.',
-			),
+			screen.queryByText(/Guardian website across your devices/),
 		).not.toBeInTheDocument();
 	});
 

@@ -17,6 +17,7 @@ import {
 	SvgCreditCard,
 } from '@guardian/source/react-components';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { cancelsWithoutSelfServeFlag } from '@/client/components/mma/cancel/selfServeCancellation/selfServeCancellationFeature';
 import { PageContainer } from '@/client/components/mma/Page';
 import { ErrorIcon } from '@/client/components/mma/shared/assets/ErrorIcon';
 import { JsonResponseHandler } from '@/client/components/mma/shared/asyncComponents/DefaultApiResponseHandler';
@@ -95,7 +96,8 @@ const InnerContent = ({
 	const hasCancellationPending = productDetail.subscription.cancelledAt;
 
 	const isSelfServeCancellationAllowed =
-		productDetail.selfServiceCancellation.isAllowed;
+		productDetail.selfServiceCancellation.isAllowed ||
+		cancelsWithoutSelfServeFlag(specificProductType, productDetail);
 
 	const cancelledCopy =
 		specificProductType.cancelledCopy || groupedProductType.cancelledCopy;

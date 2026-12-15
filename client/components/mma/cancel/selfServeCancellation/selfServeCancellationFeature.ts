@@ -14,10 +14,10 @@ const unitedKingdomCountries = new Set(['united kingdom', 'uk']);
 // membersDataAllowed: when selfServiceCancellation.isAllowed stops blocking.
 // timing: cancellation-date, or the shared cancellation preview.
 // All-access digital, Digital Plus, Guardian Ad-Lite, and recurring
-// contributions share one rollout: the feature flag, members-data until that
-// flag is on, and the cancellation preview.
-type JourneyRollout = 'flag' | 'liveOutsideUk';
-type MembersDataRollout = 'ignore' | 'untilFlag' | 'ignoreOutsideUk';
+// contributions are live: the self-serve journey, members-data ignored, and
+// the cancellation preview. Print and Guardian Weekly stay on the feature flag.
+type JourneyRollout = 'flag' | 'live' | 'liveOutsideUk';
+type MembersDataRollout = 'ignore' | 'ignoreOutsideUk';
 type TimingRollout = 'effectiveDate' | 'cancellationPreview';
 
 interface SelfServeCancellationRollout {
@@ -40,8 +40,8 @@ export const isRecurringContributionProduct = (
 ): boolean => productType.productType === 'contributions';
 
 const cancellationApiRollout: SelfServeCancellationRollout = {
-	journey: 'flag',
-	membersDataAllowed: 'untilFlag',
+	journey: 'live',
+	membersDataAllowed: 'ignore',
 	timing: 'cancellationPreview',
 };
 
@@ -119,7 +119,7 @@ export const isSelfServeCancellationJourneyEnabled = (
 	if (!rollout) {
 		return false;
 	}
-	if (featureSwitches.selfServeCancellation) {
+	if (featureSwitches.selfServeCancellation || rollout.journey === 'live') {
 		return true;
 	}
 	return (
@@ -137,9 +137,6 @@ export const cancelsWithoutSelfServeFlag = (
 	const rollout = rolloutFor(productType);
 	if (!rollout) {
 		return false;
-	}
-	if (rollout.membersDataAllowed === 'untilFlag') {
-		return featureSwitches.selfServeCancellation;
 	}
 	if (rollout.membersDataAllowed === 'ignoreOutsideUk') {
 		return (
