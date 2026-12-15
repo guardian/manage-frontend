@@ -827,7 +827,16 @@ const ValidatedCancellationReasonReview = ({
 			caseId,
 			feedback,
 		)()
-			.catch(() => undefined)
+			.then((response) => {
+				if (!response.ok) {
+					Sentry.captureMessage(
+						`Cancellation feedback update failed with status ${response.status}`,
+					);
+				}
+			})
+			.catch((error) => {
+				Sentry.captureException(error);
+			})
 			.finally(() => {
 				setFeedbackStored(true);
 			});

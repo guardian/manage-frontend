@@ -20,6 +20,7 @@ import { Ribbon } from '@/client/components/shared/Ribbon';
 import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
 import { getMaxNonDiscountedPrice } from '@/client/utilities/discountPreview';
 import { fetchWithDefaultParameters } from '@/client/utilities/fetch';
+import { formatAmount } from '@/client/utilities/utils';
 import { DATE_FNS_LONG_OUTPUT_FORMAT, parseDate } from '@/shared/dates';
 import { appendCorrectPluralisation } from '@/shared/generalTypes';
 import { number2words } from '@/shared/numberUtils';
@@ -224,13 +225,14 @@ export const SelfServeCancellationOfferReview = () => {
 		routerState.nonDiscountedPayments,
 		true,
 	);
+	const discountedPrice = formatAmount(routerState.discountedPrice);
 	const resumedPrice = isPaidSubscriptionPlan(mainPlan)
 		? `${mainPlan.currency}${humanReadablePrice}/${billingPeriod}`
 		: '';
 	const percentageOfferPayment = isPaidSubscriptionPlan(mainPlan)
 		? billingPeriod === 'year'
-			? `You will pay ${mainPlan.currency}${routerState.discountedPrice} for the next ${routerState.upToPeriods} ${offerPeriodType}, then ${mainPlan.currency}${humanReadablePrice} per year`
-			: `You will pay ${mainPlan.currency}${routerState.discountedPrice} per ${billingPeriod} for ${routerState.upToPeriods} ${offerPeriodType}, then ${mainPlan.currency}${humanReadablePrice} per ${billingPeriod}`
+			? `You will pay ${mainPlan.currency}${discountedPrice} for the next ${routerState.upToPeriods} ${offerPeriodType}, then ${mainPlan.currency}${humanReadablePrice} per year`
+			: `You will pay ${mainPlan.currency}${discountedPrice} per ${billingPeriod} for ${routerState.upToPeriods} ${offerPeriodType}, then ${mainPlan.currency}${humanReadablePrice} per ${billingPeriod}`
 		: '';
 
 	const handleConfirmClick = async () => {
@@ -318,7 +320,7 @@ export const SelfServeCancellationOfferReview = () => {
 					)}
 					<h4>
 						{offerIsPercentage && isPaidSubscriptionPlan(mainPlan)
-							? `${mainPlan.currency}${routerState.discountedPrice}/${billingPeriod}`
+							? `${mainPlan.currency}${discountedPrice}/${billingPeriod}`
 							: `${capitalize(
 									offerPeriodWord,
 							  )} ${offerPeriodType} of ${productName} for free`}

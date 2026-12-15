@@ -140,14 +140,14 @@ describe('SelfServeCancellationOfferReview', () => {
 
 		expect(screen.getByText('25% off')).toBeInTheDocument();
 		expect(
-			screen.getByRole('heading', { name: '£7.5/month', level: 4 }),
+			screen.getByRole('heading', { name: '£7.50/month', level: 4 }),
 		).toBeInTheDocument();
 		expect(
 			screen.getByText('For your All-access digital subscription'),
 		).toBeInTheDocument();
 		expect(
 			screen.getByText(
-				'You will pay £7.5 per month for 3 months, then £10 per month',
+				'You will pay £7.50 per month for 3 months, then £10 per month',
 			),
 		).toBeInTheDocument();
 		expect(document.body.textContent).not.toContain('free period');
