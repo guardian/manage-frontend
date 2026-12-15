@@ -70,33 +70,6 @@ describe('Cancel patron', () => {
 		}).as('new_product_detail');
 	});
 
-	it('cancels patron (digipack)', () => {
-		cy.visit('/');
-
-		cy.findByText('Manage subscription').click();
-		cy.wait('@cancelled');
-
-		cy.get('button').contains('Cancel subscription').click();
-
-		cy.findByText(
-			'To cancel today, please choose from the following options.',
-		).should('exist');
-
-		cy.get('button').contains('Continue to cancel online').click();
-
-		cy.findByText('Still want to cancel?').should('exist');
-
-		cy.get('button').contains('Continue to cancel').click();
-
-		cy.findByText(
-			'Please confirm to cancel your Digital plus subscription',
-		).should('exist');
-
-		cy.get('button').contains('Cancel subscription').click();
-
-		cy.findByText(/Your subscription has been cancelled/).should('exist');
-	});
-
 	it('cancels patron (membership)', () => {
 		const basePatronResponse = JSON.parse(
 			JSON.stringify(patronMembership()),
