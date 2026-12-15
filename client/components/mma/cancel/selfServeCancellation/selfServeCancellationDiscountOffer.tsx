@@ -319,9 +319,6 @@ export const SelfServeCancellationDiscountOffer = () => {
 	const billingPeriod =
 		billingPeriodForDiscount ||
 		(isPaidSubscriptionPlan(mainPlan) ? mainPlan.billingPeriod : '');
-	const standfirst = offerIsPercentage
-		? `Instead of cancelling, take ${preview.discountPercentage}% off and keep enjoying all your existing benefits.`
-		: `Instead of cancelling, enjoy ${offerPeriodWord} ${offerPeriodType} with all your existing benefits — for free.`;
 
 	return (
 		<>
@@ -330,7 +327,10 @@ export const SelfServeCancellationDiscountOffer = () => {
 				additionalCSS={stepperCss}
 			/>
 			<h2 css={titleCss}>This doesn't have to be goodbye</h2>
-			<h3 css={standfirstCss}>{standfirst}</h3>
+			<h3 css={standfirstCss}>
+				Claim a special offer when you choose to keep supporting
+				independent journalism.
+			</h3>
 			<div css={availableOfferBoxCss}>
 				<picture css={headerImageCss}>
 					<source

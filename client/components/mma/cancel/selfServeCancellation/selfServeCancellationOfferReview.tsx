@@ -141,12 +141,6 @@ const goBackCss = css`
 	text-decoration-thickness: 1px;
 `;
 
-const termsCss = css`
-	${textSans12};
-	color: ${palette.neutral[46]};
-	margin-top: ${space[3]}px;
-`;
-
 type OfferJourneyState = DiscountPreviewResponse & { caseId: string };
 
 const hasOfferPreview = (state: unknown): state is OfferJourneyState => {
@@ -383,24 +377,6 @@ export const SelfServeCancellationOfferReview = () => {
 					Go back
 				</Link>
 			</div>
-			{isPaidSubscriptionPlan(mainPlan) && !offerIsPercentage && (
-				<p css={termsCss}>
-					If you cancel during the free period, you will lose access
-					to your benefits on the day you usually take payment. If you
-					cancel after the free period, your subscription will end at
-					the end of your current {billingPeriod}ly payment period.
-				</p>
-			)}
-			{isPaidSubscriptionPlan(mainPlan) && offerIsPercentage && (
-				<p css={termsCss}>
-					If you take up the {routerState.discountPercentage}% off
-					offer and cancel during that {billingPeriod}, you will lose
-					access to your benefits at the end of the {billingPeriod}.
-					If you cancel after the offer, when your {resumedPrice}{' '}
-					payment automatically resumes, your subscription will end at
-					the end of your current {billingPeriod}ly payment period
-				</p>
-			)}
 		</>
 	);
 };

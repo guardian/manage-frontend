@@ -99,7 +99,7 @@ describe('SelfServeCancellationDiscountOffer', () => {
 		).toBeInTheDocument();
 		expect(
 			screen.getByText(
-				'Instead of cancelling, enjoy two months with all your existing benefits — for free.',
+				'Claim a special offer when you choose to keep supporting independent journalism.',
 			),
 		).toBeInTheDocument();
 		expect(
