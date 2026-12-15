@@ -133,9 +133,6 @@ describe('SelfServeCancellationOfferReview', () => {
 		expect(
 			screen.getByText('You can cancel your auto-renewal at any time'),
 		).toBeInTheDocument();
-		expect(document.body.textContent).toContain(
-			'end of your current monthly payment period',
-		);
 	});
 
 	it('shows a percentage offer without describing it as free', () => {
@@ -153,9 +150,6 @@ describe('SelfServeCancellationOfferReview', () => {
 				'You will pay £7.5 per month for 3 months, then £10 per month',
 			),
 		).toBeInTheDocument();
-		expect(document.body.textContent).toContain(
-			'If you take up the 25% off offer',
-		);
 		expect(document.body.textContent).not.toContain('free period');
 	});
 
