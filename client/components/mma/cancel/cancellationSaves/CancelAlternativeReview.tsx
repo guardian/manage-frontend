@@ -34,6 +34,8 @@ import { Heading } from '../../shared/Heading';
 import { ProgressStepper } from '../../shared/ProgressStepper';
 import { useCancellationContext } from '../CancellationContainer';
 import type { OptionalCancellationReasonId } from '../cancellationReason';
+import { isSelfServeCancellationJourneyEnabled } from '../selfServeCancellation/selfServeCancellationFeature';
+import { SelfServeCancellationOfferReview } from '../selfServeCancellation/selfServeCancellationOfferReview';
 
 interface RouterSate extends DiscountPreviewResponse {
 	selectedReasonId: OptionalCancellationReasonId;
@@ -130,6 +132,14 @@ const termsCss = css`
 `;
 
 export const CancelAlternativeReview = () => {
+	const { productType, productDetail } = useCancellationContext();
+	if (isSelfServeCancellationJourneyEnabled(productType, productDetail)) {
+		return <SelfServeCancellationOfferReview />;
+	}
+	return <LegacyCancelAlternativeReview />;
+};
+
+const LegacyCancelAlternativeReview = () => {
 	const location = useLocation();
 	const routerState = location.state as RouterSate;
 	const navigate = useNavigate();

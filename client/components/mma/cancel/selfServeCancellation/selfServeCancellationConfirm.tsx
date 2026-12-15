@@ -26,11 +26,7 @@ import type { ProductDetail } from '../../../../../shared/productResponse';
 import type { ProductTypeWithCancellationFlow } from '../../../../../shared/productTypes';
 import { ProgressStepper } from '../../shared/ProgressStepper';
 import type { OptionalCancellationReasonId } from '../cancellationReason';
-import {
-	getConfirmCopy,
-	getSelfServeCancellationCopyFamily,
-	reviewVariantFor,
-} from './selfServeCancellationCopy';
+import { getConfirmCopy, reviewVariantFor } from './selfServeCancellationCopy';
 
 interface SelfServeCancellationConfirmProps {
 	productDetail: ProductDetail;
@@ -121,6 +117,9 @@ export const SelfServeCancellationConfirm = ({
 	const cancellationEffectiveDate = useSelfServeCancellationStore(
 		(state) => state.cancellationEffectiveDate,
 	);
+	const willRefund = useSelfServeCancellationStore(
+		(state) => state.willRefund,
+	);
 	const holidayStops = useSelfServeCancellationStore(
 		(state) => state.holidayStops,
 	);
@@ -143,11 +142,8 @@ export const SelfServeCancellationConfirm = ({
 		cancellationMode,
 		hasOutstandingCredit,
 	);
-	const copy = getConfirmCopy(productDetail, reviewVariant);
-	const copyFamily = getSelfServeCancellationCopyFamily(productDetail);
-	const endDateBeforeBody =
-		copyFamily === 'observerDelivery' ||
-		copyFamily === 'observerSubscriptionCard';
+	const copy = getConfirmCopy(productDetail, reviewVariant, willRefund);
+	const endDateBeforeBody = copy.endDatePosition === 'before';
 	const subscriptionEndDate =
 		cancellationMode === 'soft' &&
 		cancellationEffectiveDate &&

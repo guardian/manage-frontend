@@ -13,7 +13,7 @@ import {
 } from '@guardian/source/react-components';
 import * as Sentry from '@sentry/browser';
 import type { ChangeEvent, FC } from 'react';
-import { useContext, useEffect, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancellationStore';
 import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
@@ -73,7 +73,10 @@ import {
 import { CaseUpdateAsyncLoader, getUpdateCasePromise } from './caseUpdate';
 import { ContributionsCancellationFlowFinancialSaveAttempt } from './contributions/ContributionsCancellationFlowFinancialSaveAttempt';
 import { SelfServeCancellationAlternatives } from './selfServeCancellation/selfServeCancellationAlternatives';
+import { SelfServeCancellationContributionSave } from './selfServeCancellation/selfServeCancellationContributionSave';
 import { getProgressCopy } from './selfServeCancellation/selfServeCancellationCopy';
+import { SelfServeCancellationDigitalPlusOffer } from './selfServeCancellation/selfServeCancellationDigitalPlusOffer';
+import { SelfServeCancellationDiscountOffer } from './selfServeCancellation/selfServeCancellationDiscountOffer';
 import { isSelfServeCancellationJourneyEnabled } from './selfServeCancellation/selfServeCancellationFeature';
 
 const getPatchUpdateCaseFunc =
@@ -671,11 +674,11 @@ const ValidatedCancellationReasonReview = ({
 	const isTestUser = productDetail.isTestUser;
 
 	useEffect(() => {
-		if (!isContribution) {
+		if (!isContribution || isSelfServeCancellation) {
 			return;
 		}
-		// The preview result isn't used by the journey yet, so a failure is
-		// reported but never blocks the user from continuing to cancel.
+		// Legacy journey only. The self-serve loader already applied this
+		// preview. A failure here is reported and never blocks cancellation.
 		(async () => {
 			try {
 				const response = await fetchWithDefaultParameters(
@@ -699,7 +702,7 @@ const ValidatedCancellationReasonReview = ({
 				Sentry.captureException(error);
 			}
 		})();
-	}, [isContribution, subscriptionId, isTestUser]);
+	}, [isContribution, isSelfServeCancellation, isTestUser, subscriptionId]);
 
 	const displayedReasonId =
 		selectedReasonId === 'mma_cancellation_default'
@@ -769,6 +772,11 @@ const ValidatedCancellationReasonReview = ({
 	});
 
 	const caseId = cancellationCaseFetch.data?.id || '';
+	const cancellationFeedback = useSelfServeCancellationStore(
+		(state) => state.cancellationFeedback,
+	);
+	const [feedbackStored, setFeedbackStored] = useState(false);
+	const feedbackAttemptForCaseId = useRef<string | null>(null);
 
 	const isDataLoading =
 		(productType.cancellation.checkForOutstandingCredits &&
@@ -803,14 +811,52 @@ const ValidatedCancellationReasonReview = ({
 			holidayStops: holidayStopCreditFetch.data?.publicationsToRefund,
 			deliveryCredits: deliveryProblemCreditFetch.data?.results,
 		});
+
+		// Write feedback before the save step so a later case update cannot overtake it.
+		const feedback = cancellationFeedback.trim();
+		if (!feedback) {
+			setFeedbackStored(true);
+			return;
+		}
+		if (feedbackAttemptForCaseId.current === caseId) {
+			return;
+		}
+		feedbackAttemptForCaseId.current = caseId;
+		void getPatchUpdateCaseFunc(
+			productDetail.isTestUser,
+			caseId,
+			feedback,
+		)()
+			.then((response) => {
+				if (!response.ok) {
+					Sentry.captureMessage(
+						`Cancellation feedback update failed with status ${response.status}`,
+					);
+				}
+			})
+			.catch((error) => {
+				Sentry.captureException(error);
+			})
+			.finally(() => {
+				setFeedbackStored(true);
+			});
 	}, [
+		cancellationFeedback,
 		caseId,
 		deliveryProblemCreditFetch.data?.results,
 		holidayStopCreditFetch.data?.publicationsToRefund,
 		isDataLoading,
 		isSelfServeCancellation,
+		productDetail.isTestUser,
 		setCaseData,
 	]);
+
+	const isAwaitingFeedback =
+		isSelfServeCancellation &&
+		!isDataLoading &&
+		!loadingHasFailed &&
+		!!caseId &&
+		!feedbackStored;
 
 	const renderSaveBody = (
 		saveBody: string[] | React.FC<SaveBodyProps>,
@@ -842,6 +888,19 @@ const ValidatedCancellationReasonReview = ({
 		(featureSwitches.contributionCancellationPause &&
 			productType.productType === 'contributions');
 
+	const selfServeCancellationStep = () => {
+		if (productType.productType === 'supporterplus') {
+			return <SelfServeCancellationDiscountOffer />;
+		}
+		if (productType.productType === 'digipack') {
+			return <SelfServeCancellationDigitalPlusOffer />;
+		}
+		if (productType.productType === 'contributions') {
+			return <SelfServeCancellationContributionSave />;
+		}
+		return <SelfServeCancellationAlternatives productType={productType} />;
+	};
+
 	return (
 		<>
 			{!isSelfServeCancellation && (
@@ -872,7 +931,7 @@ const ValidatedCancellationReasonReview = ({
 				</>
 			)}
 			<WithStandardTopMargin>
-				{isDataLoading ? (
+				{isDataLoading || isAwaitingFeedback ? (
 					!loadingHasFailed && (
 						<SpinnerWithMessage
 							loadingMessage={
@@ -884,10 +943,7 @@ const ValidatedCancellationReasonReview = ({
 						/>
 					)
 				) : isSelfServeCancellation ? (
-					<SelfServeCancellationAlternatives
-						productType={productType}
-						isTestUser={productDetail.isTestUser}
-					/>
+					selfServeCancellationStep()
 				) : (
 					<>
 						<Heading
