@@ -23,6 +23,7 @@ import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancella
 import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
 import { getMaxNonDiscountedPrice } from '@/client/utilities/discountPreview';
 import { fetchWithDefaultParameters } from '@/client/utilities/fetch';
+import { formatAmount } from '@/client/utilities/utils';
 import type { MonthsOrYears } from '@/shared/dates';
 import {
 	DATE_FNS_LONG_OUTPUT_FORMAT,
@@ -387,7 +388,8 @@ export const SelfServeCancellationDiscountOffer = () => {
 								<span css={discountedPriceSpan}>
 									{' '}
 									{mainPlan.currency}
-									{preview.discountedPrice}/{billingPeriod}
+									{formatAmount(preview.discountedPrice)}/
+									{billingPeriod}
 								</span>
 							)}
 						</p>

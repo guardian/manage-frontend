@@ -1,4 +1,5 @@
 import '@testing-library/jest-dom';
+import * as Sentry from '@sentry/browser';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import {
@@ -13,6 +14,11 @@ import { fetchWithDefaultParameters } from '@/client/utilities/fetch';
 import { featureSwitches } from '@/shared/featureSwitches';
 import type { ProductTypeWithCancellationFlow } from '@/shared/productTypes';
 import { PRODUCT_TYPES } from '@/shared/productTypes';
+
+jest.mock('@sentry/browser', () => ({
+	captureException: jest.fn(),
+	captureMessage: jest.fn(),
+}));
 
 jest.mock('@/client/utilities/fetch', () => ({
 	fetchWithDefaultParameters: jest.fn(),
@@ -30,9 +36,10 @@ const freeOffer: DiscountPreviewResponse = {
 	nonDiscountedPayments: [{ date: '2027-02-10', amount: 10 }],
 };
 
-const jsonResponse = (body: unknown, ok = true) =>
+const jsonResponse = (body: unknown, ok = true, status = ok ? 200 : 500) =>
 	({
 		ok,
+		status,
 		json: async () => body,
 	} as Response);
 
@@ -78,6 +85,8 @@ describe('self-serve cancellation feedback', () => {
 
 	beforeEach(() => {
 		featureSwitches.selfServeCancellation = true;
+		jest.mocked(Sentry.captureException).mockClear();
+		jest.mocked(Sentry.captureMessage).mockClear();
 		fetchWithDefaultParametersMock.mockReset();
 		fetchWithDefaultParametersMock.mockResolvedValue(
 			jsonResponse(freeOffer),
@@ -182,5 +191,29 @@ describe('self-serve cancellation feedback', () => {
 				name: "This doesn't have to be goodbye",
 			}),
 		).toBeInTheDocument();
+		expect(Sentry.captureException).toHaveBeenCalledWith(expect.any(Error));
+	});
+
+	it('reports a failed feedback response and still shows the save step', async () => {
+		fetchWithDefaultParametersMock.mockImplementation((url: string) => {
+			if (String(url).includes('/api/case/')) {
+				return Promise.resolve(
+					jsonResponse({ message: 'nope' }, false, 500),
+				);
+			}
+			return Promise.resolve(jsonResponse(freeOffer));
+		});
+
+		renderReview('Too expensive');
+
+		expect(
+			await screen.findByRole('heading', {
+				name: "This doesn't have to be goodbye",
+			}),
+		).toBeInTheDocument();
+		expect(Sentry.captureMessage).toHaveBeenCalledWith(
+			'Cancellation feedback update failed with status 500',
+		);
+		expect(Sentry.captureException).not.toHaveBeenCalled();
 	});
 });

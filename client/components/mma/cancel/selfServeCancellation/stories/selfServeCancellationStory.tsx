@@ -85,15 +85,12 @@ const seedJourney = (hasOutstandingCredit: boolean) => {
 	return true;
 };
 
-const cancellationDate = (variant: ReviewVariant | 'soft' | 'hard') =>
+const cancellationDate = (variant: ReviewVariant) =>
 	variant === 'soft' ? '2026-06-01' : 'now';
 
 // These stories pin the variant so the soft and hard screens can both be
 // reviewed. Preview products also load timing from cancellation-api.
-const pinCancellationTiming = (
-	variant: ReviewVariant | 'soft' | 'hard',
-	willRefund = false,
-) => {
+const pinCancellationTiming = (variant: ReviewVariant, willRefund = false) => {
 	useSelfServeCancellationStore.getState().setCancellationTiming({
 		cancellationMode: variant === 'soft' ? 'soft' : 'hard',
 		cancellationEffectiveDate: cancellationDate(variant),
@@ -113,7 +110,7 @@ export const cancellationPreviewHandler = (
 		),
 	);
 
-const dateHandler = (variant: ReviewVariant | 'soft' | 'hard') =>
+const dateHandler = (variant: ReviewVariant) =>
 	http.get('/api/cancellation-date/**', () =>
 		HttpResponse.json({
 			cancellationEffectiveDate: cancellationDate(variant),

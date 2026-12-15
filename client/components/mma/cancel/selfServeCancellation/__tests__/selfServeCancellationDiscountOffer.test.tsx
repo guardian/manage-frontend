@@ -120,7 +120,7 @@ describe('SelfServeCancellationDiscountOffer', () => {
 				name: '25% off for three months',
 			}),
 		).toBeInTheDocument();
-		expect(document.body.textContent).toContain('£7.5/month');
+		expect(document.body.textContent).toContain('£7.50/month');
 	});
 
 	it('continues to cancel when the preview is not eligible', async () => {
