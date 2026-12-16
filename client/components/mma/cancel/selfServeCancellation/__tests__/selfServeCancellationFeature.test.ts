@@ -48,6 +48,9 @@ describe('self-serve cancellation feature flag', () => {
 		expect(isCancellationEntryOpen(PRODUCT_TYPES.guardianweekly)).toBe(
 			true,
 		);
+		expect(usesCancellationPreview(PRODUCT_TYPES.guardianweekly)).toBe(
+			true,
+		);
 	});
 
 	it('keeps UK Guardian Weekly on the previous path until the flag is on', () => {
@@ -110,6 +113,14 @@ describe('self-serve cancellation feature flag', () => {
 		expect(PRODUCT_TYPES.homedelivery.cancellation?.reasons).toBe(
 			CANCELLATION_REASONS.printProducts,
 		);
+		expect(usesCancellationPreview(PRODUCT_TYPES.voucher)).toBe(true);
+		expect(usesCancellationPreview(PRODUCT_TYPES.voucherplusdigital)).toBe(
+			true,
+		);
+		expect(usesCancellationPreview(PRODUCT_TYPES.voucherobserver)).toBe(
+			true,
+		);
+		expect(usesCancellationPreview(PRODUCT_TYPES.homedelivery)).toBe(true);
 	});
 
 	it.each([
@@ -138,6 +149,7 @@ describe('self-serve cancellation feature flag', () => {
 			expect(isSelfServeCancellationJourneyEnabled(productType)).toBe(
 				true,
 			);
+			expect(usesCancellationPreview(productType)).toBe(true);
 		},
 	);
 

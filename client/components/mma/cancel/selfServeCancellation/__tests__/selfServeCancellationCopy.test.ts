@@ -273,6 +273,48 @@ describe('self-serve cancellation copy', () => {
 		).toBe('Continue to cancel');
 	});
 
+	it('omits the payment refund when an immediate print preview will not refund', () => {
+		const home = getConfirmCopy(homeDelivery, 'hard', false)
+			.detailParagraphs()
+			.join(' ');
+		expect(home).toContain('cooling-off period');
+		expect(home).not.toContain('fully refunded');
+
+		const voucherCopy = getConfirmCopy(voucher, 'hard', false)
+			.detailParagraphs()
+			.join(' ');
+		expect(voucherCopy).toContain('cooling-off period');
+		expect(voucherCopy).toContain(
+			'discontinue use of any remaining vouchers',
+		);
+		expect(voucherCopy).not.toContain('fully refunded');
+
+		const card = getConfirmCopy(subscriptionCard, 'hard', false)
+			.detailParagraphs()
+			.join(' ');
+		expect(card).toContain(
+			'From today, your card will no longer be active',
+		);
+		expect(card).not.toContain('fully refunded');
+
+		const weekly = getConfirmCopy(guardianWeekly, 'hard', false)
+			.detailParagraphs()
+			.join(' ');
+		expect(weekly).toContain('cooling-off period');
+		expect(weekly).not.toContain('fully refunded');
+
+		expect(
+			getConfirmCopy(homeDelivery, 'soft', false)
+				.detailParagraphs()
+				.join(' '),
+		).toContain('Any credit on your account will be refunded');
+		expect(
+			getConfirmCopy(homeDelivery, 'hardWithCredit', false)
+				.detailParagraphs()
+				.join(' '),
+		).toContain('unused credits');
+	});
+
 	it('confirms a completed cancellation without naming the product', () => {
 		expect(getSuccessCopy(homeDelivery, 'soft').heading).toBe(
 			'Your subscription has been cancelled.',
@@ -359,6 +401,24 @@ describe('self-serve cancellation copy', () => {
 		).toEqual([
 			'You should receive your full refund within 14 days to your original payment method depending on your bank.',
 		]);
+		const withoutRefund = getConfirmCopy(
+			deliveryWithPrice,
+			'hard',
+			false,
+		).detailParagraphs('1 June 2026');
+		expect(withoutRefund.join(' ')).not.toContain('full refund');
+		expect(withoutRefund.join(' ')).toContain(
+			"You'll keep your newspaper and digital access",
+		);
+		expect(withoutRefund.join(' ')).toContain(
+			'last newspaper on 1 June 2026',
+		);
+		expect(
+			getSuccessCopy(voucherObserver, 'hard', false).followOnParagraphs,
+		).toBeUndefined();
+		expect(
+			getSuccessCopy(delivery, 'hard', false).effectiveImmediately,
+		).toContain("won't be charged again");
 	});
 
 	it('uses the Observer subscription card copy', () => {
@@ -372,6 +432,13 @@ describe('self-serve cancellation copy', () => {
 		expect(
 			getConfirmCopy(card, 'hard').detailParagraphs().join(' '),
 		).not.toContain('last newspaper');
+		const withoutRefund = getConfirmCopy(card, 'hard', false)
+			.detailParagraphs()
+			.join(' ');
+		expect(withoutRefund).not.toContain('full refund');
+		expect(withoutRefund).toContain(
+			"You'll keep your newspaper and digital access",
+		);
 	});
 });
 

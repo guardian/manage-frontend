@@ -956,18 +956,68 @@ const dropsDigitalRefundCopy = (
 	copyClass: SelfServeCancellationCopyClass,
 ): boolean => copyClass === 'allAccessDigital' || copyClass === 'digitalPlus';
 
+const dropsPrintPaymentRefund = (
+	copyClass: SelfServeCancellationCopyClass,
+): boolean =>
+	copyClass === 'homeDelivery' ||
+	copyClass === 'voucher' ||
+	copyClass === 'subscriptionCard' ||
+	copyClass === 'guardianWeekly';
+
+const withoutCoolingOffRefund = (
+	copy: SelfServeCancellationConfirmCopy,
+): SelfServeCancellationConfirmCopy => ({
+	...copy,
+	detailParagraphs: (subscriptionEndDate, refundAmount) =>
+		copy
+			.detailParagraphs(subscriptionEndDate, refundAmount)
+			.filter((paragraph) => paragraph !== coolingOffRefund),
+});
+
+const withoutObserverCoolingOffRefund = (
+	copy: SelfServeCancellationConfirmCopy,
+): SelfServeCancellationConfirmCopy => ({
+	...copy,
+	detailParagraphs: (subscriptionEndDate, refundAmount) =>
+		copy
+			.detailParagraphs(subscriptionEndDate, refundAmount)
+			.filter(
+				(paragraph) =>
+					paragraph !== observerCoolingOffRefund(refundAmount),
+			),
+});
+
+const confirmCopyForPreview = (
+	copyClass: SelfServeCancellationCopyClass,
+	variant: SelfServeCancellationReviewVariant,
+	willRefund: boolean,
+): SelfServeCancellationConfirmCopy => {
+	const copy = confirmCopyByClass[copyClass][variant];
+	if (willRefund || variant === 'soft') {
+		return copy;
+	}
+	if (dropsDigitalRefundCopy(copyClass)) {
+		return immediateDigitalWithoutRefund(copy);
+	}
+	if (variant !== 'hard') {
+		return copy;
+	}
+	if (dropsPrintPaymentRefund(copyClass)) {
+		return withoutCoolingOffRefund(copy);
+	}
+	if (isObserverCopyFamily(copyClass)) {
+		return withoutObserverCoolingOffRefund(copy);
+	}
+	return copy;
+};
+
 export const getConfirmCopy = (
 	productDetail: ProductDetail | undefined,
 	variant: SelfServeCancellationReviewVariant,
 	willRefund = true,
 ): SelfServeCancellationConfirmCopy => {
 	const copyClass = copyClassFor(productDetail);
-	const copy =
-		dropsDigitalRefundCopy(copyClass) && variant !== 'soft' && !willRefund
-			? immediateDigitalWithoutRefund(
-					confirmCopyByClass[copyClass][variant],
-			  )
-			: confirmCopyByClass[copyClass][variant];
+	const copy = confirmCopyForPreview(copyClass, variant, willRefund);
 	const refundAmount = formatNextPaymentPrice(productDetail);
 	if (
 		!refundAmount ||
@@ -1026,21 +1076,21 @@ export const getSuccessCopy = (
 	mode?: SelfServeCancellationMode,
 	willRefund = true,
 ): SelfServeCancellationSuccessCopy => {
-	const copy = successCopyFor[copyClassFor(productDetail)](
-		productDetail,
-		mode,
-	);
-	if (
-		!dropsDigitalRefundCopy(copyClassFor(productDetail)) ||
-		mode === 'soft' ||
-		willRefund
-	) {
-		return copy;
+	const copyClass = copyClassFor(productDetail);
+	const copy = successCopyFor[copyClass](productDetail, mode);
+	if (dropsDigitalRefundCopy(copyClass) && mode !== 'soft' && !willRefund) {
+		return {
+			...copy,
+			effectiveImmediately: immediateDigitalSuccess,
+		};
 	}
-	return {
-		...copy,
-		effectiveImmediately: immediateDigitalSuccess,
-	};
+	if (isObserverCopyFamily(copyClass) && mode === 'hard' && !willRefund) {
+		return {
+			...copy,
+			followOnParagraphs: undefined,
+		};
+	}
+	return copy;
 };
 
 export const getProgressCopy = (
