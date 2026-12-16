@@ -116,7 +116,7 @@ export const DownloadAppCtaVariation1 = (
 				<div css={heroImageContainerCss}>
 					<img
 						css={heroImageCss}
-						src="https://i.guim.co.uk/img/media/791a0ae1bad0623ee0f1d17fa0a96e2a5ea0f2fc/0_0_1360_740/1360.png?width=800&quality=75&s=662372d6dc60554a7970446351376715"
+						src="https://i.guim.co.uk/img/media/56b7f35c36dbcc900d7bbfba3a7a75a8d6aef0cb/0_0_1360_792/master/1360.png?width=800&quality=75&dpr=1&s=none"
 					/>
 				</div>
 			</div>
