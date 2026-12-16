@@ -1,4 +1,4 @@
-import { Decorator } from '@storybook/react';
+import type { Decorator } from '@storybook/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 
 export const ReactRouterDecorator: Decorator = (Story, context) => {
@@ -14,7 +14,12 @@ export const ReactRouterDecorator: Decorator = (Story, context) => {
 	return (
 		<MemoryRouter initialEntries={[location]}>
 			<Routes>
-				{params.container ? (
+				{params.storyPath ? (
+					<Route path={path} element={params.container ?? <Story />}>
+						<Route path={params.storyPath} element={<Story />} />
+						{params.routes}
+					</Route>
+				) : params.container ? (
 					<Route path={path} element={params.container}>
 						<Route index element={<Story />} />
 					</Route>

@@ -23,7 +23,10 @@ import {
 } from '../CancellationContainer';
 import type { OptionalCancellationReasonId } from '../cancellationReason';
 import { SelfServeCancellationConfirm } from '../selfServeCancellation/selfServeCancellationConfirm';
-import { isSelfServeCancellationJourneyEnabled } from '../selfServeCancellation/selfServeCancellationFeature';
+import {
+	isGuardianAdLiteProduct,
+	isSelfServeCancellationJourneyEnabled,
+} from '../selfServeCancellation/selfServeCancellationFeature';
 
 interface RouterSate extends DiscountPreviewResponse {
 	selectedReasonId: OptionalCancellationReasonId;
@@ -106,6 +109,8 @@ export const ConfirmCancellation = () => {
 		productType,
 		productDetail,
 	);
+	const isAdLiteSelfServe =
+		isGuardianAdLiteProduct(productType) && isSelfServeCancellation;
 	const groupedFriendlyName = isSelfServeCancellation
 		? null
 		: GROUPED_PRODUCT_TYPES[productType.groupedProductType].friendlyName;
@@ -118,12 +123,24 @@ export const ConfirmCancellation = () => {
 	const isInTrialPeriod = subscription.trialLength > 0;
 
 	useEffect(() => {
+		if (isAdLiteSelfServe) {
+			return;
+		}
 		pageTitleContext.setPageTitle(
 			isSelfServeCancellation
 				? 'Manage subscription'
 				: `Cancel ${groupedFriendlyName}`,
 		);
-	}, [groupedFriendlyName, isSelfServeCancellation, pageTitleContext]);
+	}, [
+		groupedFriendlyName,
+		isAdLiteSelfServe,
+		isSelfServeCancellation,
+		pageTitleContext,
+	]);
+
+	if (isAdLiteSelfServe) {
+		return <Navigate to=".." />;
+	}
 
 	if (isSelfServeCancellation) {
 		return (

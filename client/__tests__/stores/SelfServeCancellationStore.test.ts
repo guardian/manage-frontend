@@ -24,6 +24,7 @@ describe('SelfServeCancellationStore', () => {
 		expect(state.deliveryCredits).toBeUndefined();
 		expect(state.cancellationMode).toBeNull();
 		expect(state.cancellationEffectiveDate).toBeNull();
+		expect(state.willRefund).toBe(false);
 	});
 
 	it('updates journey fields through their setters', () => {
@@ -65,6 +66,11 @@ describe('SelfServeCancellationStore', () => {
 		setSelectedReasonId('mma_editorial');
 		setCancellationFeedback('Reason text');
 		setCaseData({ caseId: 'caseId-1' });
+		useSelfServeCancellationStore.getState().setCancellationTiming({
+			cancellationMode: 'hard',
+			cancellationEffectiveDate: 'now',
+			willRefund: true,
+		});
 
 		resetJourneyState();
 
@@ -77,17 +83,30 @@ describe('SelfServeCancellationStore', () => {
 		expect(state.deliveryCredits).toBeUndefined();
 		expect(state.cancellationMode).toBeNull();
 		expect(state.cancellationEffectiveDate).toBeNull();
+		expect(state.willRefund).toBe(false);
 	});
 
 	it('records whether cancellation is immediate or end of period', () => {
 		useSelfServeCancellationStore.getState().setCancellationTiming({
 			cancellationMode: 'soft',
 			cancellationEffectiveDate: '2026-06-01',
+			willRefund: false,
 		});
 
 		const state = useSelfServeCancellationStore.getState();
 		expect(state.cancellationMode).toBe('soft');
 		expect(state.cancellationEffectiveDate).toBe('2026-06-01');
+		expect(state.willRefund).toBe(false);
+	});
+
+	it('records whether an immediate cancellation includes a refund', () => {
+		useSelfServeCancellationStore.getState().setCancellationTiming({
+			cancellationMode: 'hard',
+			cancellationEffectiveDate: 'now',
+			willRefund: true,
+		});
+
+		expect(useSelfServeCancellationStore.getState().willRefund).toBe(true);
 	});
 
 	it('clearAll resets every field including productDetail', () => {

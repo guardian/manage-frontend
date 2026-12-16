@@ -11,6 +11,7 @@ import { CancellationReasonContext } from '../../../../../components/mma/cancel/
 import { ConfirmCancellation } from '../../../../../components/mma/cancel/stages/ConfirmCancellation';
 import { ExecuteCancellation } from '../../../../../components/mma/cancel/stages/ExecuteCancellation';
 import { monthlyContributionPaidByCard } from '../../../../../fixtures/productBuilder/testProducts';
+import { useSelfServeCancellationStore } from '../../../../../stores/SelfServeCancellationStore';
 
 const renderWithCancellationContext = (initialPath: string) => {
 	const productDetail = monthlyContributionPaidByCard();
@@ -37,6 +38,12 @@ const renderWithCancellationContext = (initialPath: string) => {
 								}
 							>
 								<Route
+									path="review"
+									element={
+										<div>Cancellation review page</div>
+									}
+								/>
+								<Route
 									path="confirm"
 									element={<ConfirmCancellation />}
 								/>
@@ -54,10 +61,16 @@ const renderWithCancellationContext = (initialPath: string) => {
 };
 
 describe('Cancellation route state guards', () => {
-	it('redirects from confirm stage when router state is missing', () => {
+	beforeEach(() => {
+		useSelfServeCancellationStore.getState().clearAll();
+	});
+
+	it('sends confirm back to review when the cancellation is not in progress', () => {
 		renderWithCancellationContext('/cancel/contributions/confirm');
 
-		expect(screen.getByText('Cancellation start page')).toBeInTheDocument();
+		expect(
+			screen.getByText('Cancellation review page'),
+		).toBeInTheDocument();
 	});
 
 	it('redirects from execute stage when router state is missing', () => {

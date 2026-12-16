@@ -4,14 +4,23 @@ import type {
 	MembersDataApiResponse,
 	ProductDetail,
 } from '../../../shared/productResponse';
-import { isProduct } from '../../../shared/productResponse';
+import {
+	isProduct,
+	MDA_TEST_USER_HEADER,
+} from '../../../shared/productResponse';
 import type { ProductType } from '../../../shared/productTypes';
 import type { CancellationDateResponse } from '../../components/mma/cancel/cancellationDateResponse';
 import { cancellationDateFetcher } from '../../components/mma/cancel/cancellationDateResponse';
-import { cancellationModeFromEffectiveDate } from '../../components/mma/cancel/selfServeCancellation/selfServeCancellationTiming';
+import { usesCancellationPreview } from '../../components/mma/cancel/selfServeCancellation/selfServeCancellationFeature';
+import {
+	cancellationModeFromEffectiveDate,
+	isCancellationPreviewResponse,
+	timingFromCancellationPreview,
+} from '../../components/mma/cancel/selfServeCancellation/selfServeCancellationTiming';
 import { JsonResponseHandler } from '../../components/mma/shared/asyncComponents/DefaultApiResponseHandler';
 import { useAccountStore } from '../../stores/AccountStore';
 import { useSelfServeCancellationStore } from '../../stores/SelfServeCancellationStore';
+import { fetchWithDefaultParameters } from '../fetch';
 import { createProductDetailFetcher } from '../productUtils';
 
 const resolveCancellationTiming = async (
@@ -36,6 +45,7 @@ const resolveCancellationTiming = async (
 				cancellationEffectiveDate,
 			),
 			cancellationEffectiveDate,
+			willRefund: false,
 		});
 		return true;
 	} catch (error) {
@@ -43,6 +53,62 @@ const resolveCancellationTiming = async (
 			error instanceof Error
 				? error
 				: new Error('Failed to load the cancellation date'),
+			{
+				extra: { subscriptionId },
+			},
+		);
+		return !stillCurrent();
+	}
+};
+
+const resolveCancellationPreview = async (
+	subscriptionId: string,
+	isTestUser: boolean,
+): Promise<boolean> => {
+	const stillCurrent = () =>
+		useSelfServeCancellationStore.getState().productDetail?.subscription
+			.subscriptionId === subscriptionId;
+
+	try {
+		const response = await fetchWithDefaultParameters(
+			`/api/subscriptions/${subscriptionId}/preview-cancellation`,
+			{
+				method: 'POST',
+				body: JSON.stringify({}),
+				headers: {
+					'Content-Type': 'application/json',
+					[MDA_TEST_USER_HEADER]: `${isTestUser}`,
+				},
+			},
+		);
+		if (!stillCurrent()) {
+			return true;
+		}
+		if (!response.ok) {
+			Sentry.captureMessage(
+				`Cancellation preview failed with status ${response.status}`,
+			);
+			return !stillCurrent();
+		}
+		const data: unknown = await response.json();
+		if (!stillCurrent()) {
+			return true;
+		}
+		if (!isCancellationPreviewResponse(data)) {
+			Sentry.captureMessage(
+				'Cancellation preview returned an unexpected response',
+			);
+			return !stillCurrent();
+		}
+		useSelfServeCancellationStore
+			.getState()
+			.setCancellationTiming(timingFromCancellationPreview(data));
+		return true;
+	} catch (error) {
+		Sentry.captureException(
+			error instanceof Error
+				? error
+				: new Error('Failed to load the cancellation preview'),
 			{
 				extra: { subscriptionId },
 			},
@@ -94,12 +160,8 @@ export const useSelfServeCancellationLoader = ({
 	const hasStartedLoading = useRef(false);
 	const hydratedSubscriptionId = useRef<string | null>(null);
 
-	const loadTiming = useCallback((subscriptionId: string) => {
-		setState((current) => ({
-			...current,
-			hasTimingError: false,
-		}));
-		void resolveCancellationTiming(subscriptionId).then((loaded) => {
+	const finishTimingLoad = useCallback(
+		(subscriptionId: string, loaded: boolean) => {
 			const currentSubscriptionId =
 				useSelfServeCancellationStore.getState().productDetail
 					?.subscription.subscriptionId;
@@ -111,8 +173,48 @@ export const useSelfServeCancellationLoader = ({
 				isLoading: false,
 				hasTimingError: !loaded,
 			}));
-		});
-	}, []);
+		},
+		[],
+	);
+
+	const loadTiming = useCallback(
+		(subscriptionId: string) => {
+			setState((current) => ({
+				...current,
+				hasTimingError: false,
+			}));
+			void resolveCancellationTiming(subscriptionId).then((loaded) => {
+				finishTimingLoad(subscriptionId, loaded);
+			});
+		},
+		[finishTimingLoad],
+	);
+
+	const loadPreview = useCallback(
+		(subscriptionId: string, isTestUser: boolean) => {
+			setState((current) => ({
+				...current,
+				hasTimingError: false,
+			}));
+			void resolveCancellationPreview(subscriptionId, isTestUser).then(
+				(loaded) => {
+					finishTimingLoad(subscriptionId, loaded);
+				},
+			);
+		},
+		[finishTimingLoad],
+	);
+
+	const loadProductTiming = useCallback(
+		(subscriptionId: string, isTestUser: boolean) => {
+			if (usesCancellationPreview(productType)) {
+				loadPreview(subscriptionId, isTestUser);
+				return;
+			}
+			loadTiming(subscriptionId);
+		},
+		[loadPreview, loadTiming, productType],
+	);
 
 	useEffect(() => {
 		if (routerProductDetail) {
@@ -127,7 +229,10 @@ export const useSelfServeCancellationLoader = ({
 				setProductDetail(routerProductDetail);
 				resetJourneyState();
 				hydratedSubscriptionId.current = routeSubscriptionId;
-				loadTiming(routeSubscriptionId);
+				loadProductTiming(
+					routeSubscriptionId,
+					routerProductDetail.isTestUser,
+				);
 			} else if (storeSubscriptionId !== routeSubscriptionId) {
 				setProductDetail(routerProductDetail);
 			}
@@ -168,9 +273,14 @@ export const useSelfServeCancellationLoader = ({
 				resetJourneyState();
 				hydratedSubscriptionId.current =
 					activeProducts[0].subscription.subscriptionId;
-				const timingLoaded = await resolveCancellationTiming(
-					activeProducts[0].subscription.subscriptionId,
-				);
+				const loadedSubscription =
+					activeProducts[0].subscription.subscriptionId;
+				const timingLoaded = usesCancellationPreview(productType)
+					? await resolveCancellationPreview(
+							loadedSubscription,
+							activeProducts[0].isTestUser,
+					  )
+					: await resolveCancellationTiming(loadedSubscription);
 				setState({
 					isLoading: false,
 					shouldRedirect: false,
@@ -197,6 +307,7 @@ export const useSelfServeCancellationLoader = ({
 
 		void loadPrintProduct();
 	}, [
+		productType,
 		productType.allProductsProductTypeFilterString,
 		productType.productType,
 		productDetail,
@@ -206,7 +317,7 @@ export const useSelfServeCancellationLoader = ({
 		setMdapiResponse,
 		setProductDetail,
 		storeHasProduct,
-		loadTiming,
+		loadProductTiming,
 	]);
 
 	if (state.shouldRedirect) {
@@ -220,9 +331,10 @@ export const useSelfServeCancellationLoader = ({
 
 	const subscriptionId = productDetail?.subscription.subscriptionId;
 	const retryTiming = () => {
-		if (subscriptionId) {
-			loadTiming(subscriptionId);
+		if (!subscriptionId) {
+			return;
 		}
+		loadProductTiming(subscriptionId, !!productDetail?.isTestUser);
 	};
 
 	if (state.hasTimingError) {

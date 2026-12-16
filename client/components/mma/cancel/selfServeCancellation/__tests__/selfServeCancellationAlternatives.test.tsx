@@ -25,10 +25,7 @@ const renderPause = (
 
 	return render(
 		<MemoryRouter>
-			<SelfServeCancellationAlternatives
-				productType={productType}
-				isTestUser={false}
-			/>
+			<SelfServeCancellationAlternatives productType={productType} />
 		</MemoryRouter>,
 	);
 };

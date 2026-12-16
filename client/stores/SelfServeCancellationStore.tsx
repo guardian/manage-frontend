@@ -15,6 +15,7 @@ interface SelfServeCancellationState {
 	deliveryCredits?: DeliveryRecordDetail[];
 	cancellationMode: SelfServeCancellationMode | null;
 	cancellationEffectiveDate: string | null;
+	willRefund: boolean;
 }
 
 interface SelfServeCancellationActions {
@@ -31,6 +32,7 @@ interface SelfServeCancellationActions {
 	setCancellationTiming: (timing: {
 		cancellationMode: SelfServeCancellationMode;
 		cancellationEffectiveDate: string | null;
+		willRefund: boolean;
 	}) => void;
 	resetJourneyState: () => void;
 	clearAll: () => void;
@@ -47,6 +49,7 @@ const initialJourneyState = {
 	deliveryCredits: undefined,
 	cancellationMode: null,
 	cancellationEffectiveDate: null,
+	willRefund: false,
 };
 
 const initialState: SelfServeCancellationState = {
@@ -78,9 +81,14 @@ export const useSelfServeCancellationStore =
 				setCancellationTiming: ({
 					cancellationMode,
 					cancellationEffectiveDate,
+					willRefund,
 				}) =>
 					set(
-						{ cancellationMode, cancellationEffectiveDate },
+						{
+							cancellationMode,
+							cancellationEffectiveDate,
+							willRefund,
+						},
 						false,
 						'setCancellationTiming',
 					),
