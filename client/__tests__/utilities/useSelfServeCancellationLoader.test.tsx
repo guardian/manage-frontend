@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { ProductDetail } from '@/shared/productResponse';
-import type { ProductType } from '@/shared/productTypes';
+import { PRODUCT_TYPES, type ProductType } from '@/shared/productTypes';
 import { cancellationDateFetcher } from '../../components/mma/cancel/cancellationDateResponse';
 import { useAccountStore } from '../../stores/AccountStore';
 import { useSelfServeCancellationStore } from '../../stores/SelfServeCancellationStore';
@@ -30,21 +30,7 @@ const previewResponse = (body: unknown, ok = true, status = ok ? 200 : 400) =>
 		json: async () => body,
 	} as unknown as Response);
 
-const mockCancellationDate = (cancellationEffectiveDate: string | null) => {
-	(cancellationDateFetcher as jest.Mock).mockImplementation(
-		() => async () =>
-			({
-				ok: true,
-				headers: { get: () => null },
-				json: async () => ({ cancellationEffectiveDate }),
-			} as unknown as Response),
-	);
-};
-
-const productType = {
-	productType: 'guardianweekly',
-	allProductsProductTypeFilterString: 'GuardianWeekly',
-} as unknown as ProductType;
+const productType = PRODUCT_TYPES.guardianweekly;
 
 const productDetail = (subscriptionId: string) =>
 	({
@@ -52,17 +38,20 @@ const productDetail = (subscriptionId: string) =>
 		subscription: { subscriptionId },
 	} as unknown as ProductDetail);
 
-const contribution = {
-	productType: 'contributions',
-	allProductsProductTypeFilterString: 'Contribution',
-} as unknown as ProductType;
+const contribution = PRODUCT_TYPES.contributions;
+
+const scheduledPreview = (accessEndDate: string) =>
+	previewResponse({
+		type: 'scheduled',
+		accessEndDate,
+	});
 
 beforeEach(() => {
 	useSelfServeCancellationStore.getState().clearAll();
 	useAccountStore.getState().clearAccount();
-	mockCancellationDate('2026-06-01');
+	(cancellationDateFetcher as jest.Mock).mockClear();
 	fetchMock.mockReset();
-	fetchMock.mockRejectedValue(new Error('unexpected preview'));
+	fetchMock.mockResolvedValue(scheduledPreview('2026-06-01'));
 });
 
 const waitForTiming = async () => {
@@ -304,10 +293,21 @@ describe('useSelfServeCancellationLoader', () => {
 		expect(state.selectedReasonId).toBeUndefined();
 		expect(state.cancellationMode).toBe('soft');
 		expect(state.cancellationEffectiveDate).toBe('2026-06-01');
+		expect(state.willRefund).toBe(false);
+		expect(cancellationDateFetcher).not.toHaveBeenCalled();
+		expect(fetchMock).toHaveBeenCalledWith(
+			'/api/subscriptions/A-S0001/preview-cancellation',
+			expect.objectContaining({
+				method: 'POST',
+				body: JSON.stringify({}),
+			}),
+		);
 	});
 
-	it('treats an immediate cancellation date as a hard cancellation', async () => {
-		mockCancellationDate('now');
+	it('treats an immediate Guardian Weekly preview as a hard cancellation with a refund', async () => {
+		fetchMock.mockResolvedValue(
+			previewResponse({ type: 'immediate', willRefund: true }),
+		);
 		const route = productDetail('A-S0001');
 		renderHook(() =>
 			useSelfServeCancellationLoader({
@@ -321,13 +321,33 @@ describe('useSelfServeCancellationLoader', () => {
 		const state = useSelfServeCancellationStore.getState();
 		expect(state.cancellationMode).toBe('hard');
 		expect(state.cancellationEffectiveDate).toBe('now');
+		expect(state.willRefund).toBe(true);
+		expect(cancellationDateFetcher).not.toHaveBeenCalled();
 	});
 
-	it('does not treat a failed cancellation date as a hard cancellation', async () => {
-		(cancellationDateFetcher as jest.Mock).mockImplementation(
-			() => async () => {
-				throw new Error('cancellation date failed');
-			},
+	it('keeps an immediate Guardian Weekly preview without a refund', async () => {
+		fetchMock.mockResolvedValue(
+			previewResponse({ type: 'immediate', willRefund: false }),
+		);
+		renderHook(() =>
+			useSelfServeCancellationLoader({
+				productType,
+				routerProductDetail: productDetail('A-S0001'),
+			}),
+		);
+
+		await waitForTiming();
+
+		const state = useSelfServeCancellationStore.getState();
+		expect(state.cancellationMode).toBe('hard');
+		expect(state.cancellationEffectiveDate).toBe('now');
+		expect(state.willRefund).toBe(false);
+		expect(cancellationDateFetcher).not.toHaveBeenCalled();
+	});
+
+	it('does not treat a failed Guardian Weekly preview as a hard cancellation', async () => {
+		fetchMock.mockResolvedValue(
+			previewResponse({ message: 'no' }, false, 400),
 		);
 		const { result } = renderHook(() =>
 			useSelfServeCancellationLoader({
@@ -344,8 +364,9 @@ describe('useSelfServeCancellationLoader', () => {
 			useSelfServeCancellationStore.getState().cancellationMode,
 		).toBeNull();
 		expect(result.current.isLoading).toBe(false);
+		expect(cancellationDateFetcher).not.toHaveBeenCalled();
 
-		mockCancellationDate('2026-06-01');
+		fetchMock.mockResolvedValue(scheduledPreview('2026-06-01'));
 		act(() => {
 			result.current.retryTiming();
 		});
@@ -355,6 +376,9 @@ describe('useSelfServeCancellationLoader', () => {
 		expect(useSelfServeCancellationStore.getState().cancellationMode).toBe(
 			'soft',
 		);
+		expect(
+			useSelfServeCancellationStore.getState().cancellationEffectiveDate,
+		).toBe('2026-06-01');
 	});
 
 	it('does not re-reset journey state on re-render with the same subscription', async () => {
@@ -409,7 +433,7 @@ describe('useSelfServeCancellationLoader', () => {
 				.setSelectedReasonId('mma_editorial');
 		});
 
-		mockCancellationDate('2026-07-01');
+		fetchMock.mockResolvedValue(scheduledPreview('2026-07-01'));
 		rerender({ routerProductDetail: next });
 		await waitFor(() => {
 			expect(

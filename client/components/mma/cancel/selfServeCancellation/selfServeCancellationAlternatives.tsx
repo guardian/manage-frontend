@@ -20,12 +20,8 @@ import {
 import { useNavigate } from 'react-router-dom';
 import type { ProductTypeWithCancellationFlowMandatoryReasons } from '../../../../../shared/productTypes';
 import { useSelfServeCancellationStore } from '../../../../stores/SelfServeCancellationStore';
-import { NAV_LINKS } from '../../../shared/nav/NavConfig';
 import { ProgressStepper } from '../../shared/ProgressStepper';
-import {
-	getAlternativesCopy,
-	pauseLinksToHolidayStop,
-} from './selfServeCancellationCopy';
+import { getAlternativesCopy } from './selfServeCancellationCopy';
 
 const pauseBannerCss = css`
 	background-color: ${palette.neutral[97]};
@@ -72,6 +68,12 @@ const pauseBannerBodyFullWidthCss = css`
 	${from.tablet} {
 		max-width: none;
 	}
+`;
+
+const pauseBannerBodyObserverCss = css`
+	${pauseBannerBodyCss};
+	${pauseBannerBodyFullWidthCss};
+	${textSans17};
 `;
 
 const pauseBannerGraphicCss = css`
@@ -225,9 +227,6 @@ export const SelfServeCancellationAlternatives = ({
 	);
 	const copy = getAlternativesCopy(productDetail);
 	const showPauseGraphic = copy.showPauseGraphic;
-	const pauseDestination = pauseLinksToHolidayStop(productDetail)
-		? `/suspend/${productType.urlPart}`
-		: NAV_LINKS.accountOverview.link;
 	const pauseBannerImageSrc: { mobile: string; desktop: string } = {
 		mobile: 'https://i.guim.co.uk/img/media/203dbadbd6e0fcd4eed01370f94bf3a67d747ebd/0_0_204_162/204.png?width=204&quality=100&s=e69f374f6154453c7442d39b22efcb56',
 		desktop:
@@ -289,17 +288,18 @@ export const SelfServeCancellationAlternatives = ({
 						css={
 							showPauseGraphic
 								? pauseBannerBodyCss
-								: [
-										pauseBannerBodyCss,
-										pauseBannerBodyFullWidthCss,
-								  ]
+								: pauseBannerBodyObserverCss
 						}
 					>
 						{copy.pauseBody}
 					</p>
 					<Button
 						priority="secondary"
-						onClick={() => navigate(pauseDestination)}
+						onClick={() =>
+							navigate(`/suspend/${productType.urlPart}`, {
+								state: { productDetail },
+							})
+						}
 						cssOverrides={PauseCtaButtonCss}
 					>
 						{copy.pauseCta}
