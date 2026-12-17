@@ -999,13 +999,13 @@ const confirmCopyForPreview = (
 	if (dropsDigitalRefundCopy(copyClass)) {
 		return immediateDigitalWithoutRefund(copy);
 	}
-	if (variant !== 'hard') {
-		return copy;
-	}
-	if (dropsPrintPaymentRefund(copyClass)) {
+	if (dropsPrintPaymentRefund(copyClass) && variant === 'hard') {
 		return withoutCoolingOffRefund(copy);
 	}
-	if (isObserverCopyFamily(copyClass)) {
+	if (
+		isObserverCopyFamily(copyClass) &&
+		(variant === 'hard' || variant === 'hardWithCredit')
+	) {
 		return withoutObserverCoolingOffRefund(copy);
 	}
 	return copy;

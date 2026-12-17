@@ -413,6 +413,23 @@ describe('self-serve cancellation copy', () => {
 		expect(withoutRefund.join(' ')).toContain(
 			'last newspaper on 1 June 2026',
 		);
+		const creditWithoutRefund = getConfirmCopy(
+			deliveryWithPrice,
+			'hardWithCredit',
+			false,
+		);
+		expect(
+			creditWithoutRefund.detailParagraphs('1 June 2026').join(' '),
+		).not.toContain('full refund');
+		expect(
+			creditWithoutRefund.detailParagraphs('1 June 2026').join(' '),
+		).toContain('last newspaper on 1 June 2026');
+		expect(creditWithoutRefund.confirmCta).toBe('Continue to cancel');
+		expect(
+			getConfirmCopy(deliveryWithPrice, 'hardWithCredit')
+				.detailParagraphs('1 June 2026')
+				.join(' '),
+		).toContain('full refund of £20.99');
 		expect(
 			getSuccessCopy(voucherObserver, 'hard', false).followOnParagraphs,
 		).toBeUndefined();
@@ -439,6 +456,18 @@ describe('self-serve cancellation copy', () => {
 		expect(withoutRefund).toContain(
 			"You'll keep your newspaper and digital access",
 		);
+		const creditWithoutRefund = getConfirmCopy(
+			card,
+			'hardWithCredit',
+			false,
+		);
+		expect(creditWithoutRefund.detailParagraphs().join(' ')).not.toContain(
+			'full refund',
+		);
+		expect(creditWithoutRefund.detailParagraphs().join(' ')).toContain(
+			"You'll keep your newspaper and digital access",
+		);
+		expect(creditWithoutRefund.confirmCta).toBe('Continue to cancel');
 	});
 });
 
