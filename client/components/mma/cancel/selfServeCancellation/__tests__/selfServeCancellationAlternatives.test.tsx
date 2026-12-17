@@ -1,12 +1,16 @@
 import { matchers } from '@emotion/jest';
 import '@testing-library/jest-dom';
-import { cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import {
+	guardianWeeklyPaidByCard,
+	homeDelivery,
 	nationalDelivery,
 	newspaperDigitalVoucherObserver,
+	newspaperdigitalVoucherPlusPaidByCard,
 	observerDelivery,
 	observerVoucherPaidByCard,
+	voucherPaidByCard,
 } from '@/client/fixtures/productBuilder/testProducts';
 import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancellationStore';
 import type { ProductDetail } from '@/shared/productResponse';
@@ -15,6 +19,19 @@ import { PRODUCT_TYPES } from '@/shared/productTypes';
 import { SelfServeCancellationAlternatives } from '../selfServeCancellationAlternatives';
 
 expect.extend(matchers);
+
+const PauseDestination = () => {
+	const location = useLocation();
+	const state = location.state as { productDetail?: ProductDetail } | null;
+	return (
+		<>
+			<div data-testid="pause-path">{location.pathname}</div>
+			<div data-testid="pause-subscription">
+				{state?.productDetail?.subscription.subscriptionId}
+			</div>
+		</>
+	);
+};
 
 const renderPause = (
 	productDetail: ProductDetail,
@@ -55,6 +72,77 @@ describe('self-serve cancellation pause banner', () => {
 			expect(screen.getByText(/five Sundays/)).toHaveStyleRule(
 				'font-size',
 				'1.0625rem',
+			);
+		},
+	);
+
+	it.each([
+		[
+			'Guardian Weekly',
+			guardianWeeklyPaidByCard(),
+			PRODUCT_TYPES.guardianweekly,
+			'guardianweekly',
+		],
+		[
+			'subscription card plus',
+			newspaperdigitalVoucherPlusPaidByCard(),
+			PRODUCT_TYPES.digitalvoucherplusdigital,
+			'subscriptioncard',
+		],
+		[
+			'home delivery',
+			homeDelivery(),
+			PRODUCT_TYPES.homedelivery,
+			'homedelivery',
+		],
+		['voucher', voucherPaidByCard(), PRODUCT_TYPES.voucher, 'voucher'],
+		[
+			'national delivery',
+			nationalDelivery(),
+			PRODUCT_TYPES.nationaldelivery,
+			'nationaldelivery',
+		],
+		[
+			'Observer delivery',
+			observerDelivery(),
+			PRODUCT_TYPES.observer,
+			'homedelivery',
+		],
+	] as const)(
+		'opens holiday stops for %s',
+		(_label, productDetail, productType, urlPart) => {
+			useSelfServeCancellationStore.getState().clearAll();
+			useSelfServeCancellationStore
+				.getState()
+				.setProductDetail(productDetail);
+
+			render(
+				<MemoryRouter initialEntries={[`/cancel/${urlPart}/review`]}>
+					<Routes>
+						<Route
+							path={`/cancel/${urlPart}/review`}
+							element={
+								<SelfServeCancellationAlternatives
+									productType={
+										productType as ProductTypeWithCancellationFlowMandatoryReasons
+									}
+								/>
+							}
+						/>
+						<Route path="*" element={<PauseDestination />} />
+					</Routes>
+				</MemoryRouter>,
+			);
+
+			fireEvent.click(
+				screen.getByRole('button', { name: 'Pause subscription' }),
+			);
+
+			expect(screen.getByTestId('pause-path')).toHaveTextContent(
+				`/suspend/${urlPart}`,
+			);
+			expect(screen.getByTestId('pause-subscription')).toHaveTextContent(
+				productDetail.subscription.subscriptionId,
 			);
 		},
 	);

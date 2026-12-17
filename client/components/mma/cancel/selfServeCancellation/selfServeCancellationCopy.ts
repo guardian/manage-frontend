@@ -705,19 +705,6 @@ export const contactRegionFor = (
 	return 'uk';
 };
 
-export const pauseLinksToHolidayStop = (
-	productDetail?: ProductDetail | null,
-): boolean => {
-	if (
-		!productDetail ||
-		getSelfServeCancellationCopyFamily(productDetail) !== 'guardianWeekly'
-	) {
-		return false;
-	}
-	const region = contactRegionFor(productDetail);
-	return region === 'usCanada' || region === 'asiaPacific';
-};
-
 export const reviewVariantFor = (
 	mode: SelfServeCancellationMode,
 	hasOutstandingCredit: boolean,

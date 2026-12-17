@@ -8,7 +8,6 @@ import {
 	getReasonPickerCopy,
 	getSelfServeCancellationCopyFamily,
 	getSuccessCopy,
-	pauseLinksToHolidayStop,
 	reviewVariantFor,
 } from '../selfServeCancellationCopy';
 import {
@@ -328,21 +327,6 @@ describe('self-serve cancellation copy', () => {
 		expect(getSuccessCopy(homeDelivery, 'soft').thankYou('test')).toBe(
 			'Thank you, test.',
 		);
-		expect(pauseLinksToHolidayStop(homeDelivery)).toBe(false);
-		expect(pauseLinksToHolidayStop(guardianWeekly)).toBe(false);
-		expect(
-			pauseLinksToHolidayStop(
-				product('Guardian Weekly - ROW', 'United States'),
-			),
-		).toBe(true);
-		expect(
-			pauseLinksToHolidayStop(
-				product('Guardian Weekly - ROW', 'Australia'),
-			),
-		).toBe(true);
-		expect(
-			pauseLinksToHolidayStop(product('Newspaper Delivery', 'Australia')),
-		).toBe(false);
 		expect(getProgressCopy(subscriptionCard)).toEqual(
 			getProgressCopy(guardianWeekly),
 		);
