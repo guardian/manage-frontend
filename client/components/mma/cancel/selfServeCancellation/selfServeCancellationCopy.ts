@@ -345,6 +345,11 @@ const observerSupportParagraph =
 const observerKeepAccess =
 	"You'll keep your newspaper and digital access and all subscription benefits until the end date.";
 
+const observerCoolingOffBody = (subscriptionEndDate?: string) =>
+	`You are within your cooling-off period; If you confirm, your subscription will end on ${
+		subscriptionEndDate ?? 'the end date'
+	}, and you won't be charged again.`;
+
 const observerLastNewspaper = (subscriptionEndDate?: string) =>
 	`You will receive your last newspaper on ${
 		subscriptionEndDate ?? 'your cancellation date'
@@ -517,10 +522,7 @@ const confirmCopyByFamily: Record<
 			title: observerConfirmTitle,
 			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
-			confirmCancellationBody: (subscriptionEndDate) =>
-				`You are within your cooling-off period; If you confirm, your subscription will end on ${
-					subscriptionEndDate ?? 'the end date'
-				}, and you won't be charged again.`,
+			confirmCancellationBody: observerCoolingOffBody,
 			subscriptionEndsOn: () => subscriptionEndsImmediately,
 			subscriptionEndsImmediately,
 			detailParagraphs: (subscriptionEndDate, refundAmount) => [
@@ -535,10 +537,7 @@ const confirmCopyByFamily: Record<
 			title: observerConfirmTitle,
 			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
-			confirmCancellationBody: (subscriptionEndDate) =>
-				`You are within your cooling-off period; If you confirm, your subscription will end on ${
-					subscriptionEndDate ?? 'the end date'
-				}, and you won't be charged again.`,
+			confirmCancellationBody: observerCoolingOffBody,
 			subscriptionEndsOn: () => subscriptionEndsImmediately,
 			subscriptionEndsImmediately,
 			detailParagraphs: (subscriptionEndDate, refundAmount) => [
@@ -572,10 +571,7 @@ const confirmCopyByFamily: Record<
 			title: observerConfirmTitle,
 			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
-			confirmCancellationBody: (subscriptionEndDate) =>
-				`You are within your cooling-off period; If you confirm, your subscription will end on ${
-					subscriptionEndDate ?? 'the end date'
-				}, and you won't be charged again.`,
+			confirmCancellationBody: observerCoolingOffBody,
 			subscriptionEndsOn: () => subscriptionEndsImmediately,
 			subscriptionEndsImmediately,
 			detailParagraphs: (_subscriptionEndDate, refundAmount) => [
@@ -589,10 +585,7 @@ const confirmCopyByFamily: Record<
 			title: observerConfirmTitle,
 			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
-			confirmCancellationBody: (subscriptionEndDate) =>
-				`You are within your cooling-off period; If you confirm, your subscription will end on ${
-					subscriptionEndDate ?? 'the end date'
-				}, and you won't be charged again.`,
+			confirmCancellationBody: observerCoolingOffBody,
 			subscriptionEndsOn: () => subscriptionEndsImmediately,
 			subscriptionEndsImmediately,
 			detailParagraphs: (_subscriptionEndDate, refundAmount) => [
