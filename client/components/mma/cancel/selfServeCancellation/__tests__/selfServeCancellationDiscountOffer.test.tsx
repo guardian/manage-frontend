@@ -4,10 +4,14 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { CancellationContext } from '@/client/components/mma/cancel/CancellationContainer';
 import type { OptionalCancellationReasonId } from '@/client/components/mma/cancel/cancellationReason';
 import { SelfServeCancellationDiscountOffer } from '@/client/components/mma/cancel/selfServeCancellation/selfServeCancellationDiscountOffer';
-import { supporterPlus } from '@/client/fixtures/productBuilder/testProducts';
+import {
+	supporterPlus,
+	supporterPlusAnnual,
+} from '@/client/fixtures/productBuilder/testProducts';
 import { useSelfServeCancellationStore } from '@/client/stores/SelfServeCancellationStore';
 import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
 import { fetchWithDefaultParameters } from '@/client/utilities/fetch';
+import type { ProductDetail } from '@/shared/productResponse';
 import type { ProductTypeWithCancellationFlow } from '@/shared/productTypes';
 import { PRODUCT_TYPES } from '@/shared/productTypes';
 
@@ -34,6 +38,16 @@ const percentageOffer: DiscountPreviewResponse = {
 	upToPeriods: 3,
 };
 
+const annualPercentageOffer: DiscountPreviewResponse = {
+	discountedPrice: 90,
+	discountPercentage: 25,
+	upToPeriods: 12,
+	upToPeriodsType: 'month',
+	firstDiscountedPaymentDate: '2026-12-01',
+	nextNonDiscountedPaymentDate: '2027-12-01',
+	nonDiscountedPayments: [{ date: '2027-12-01', amount: 120 }],
+};
+
 const jsonResponse = (body: unknown, ok = true) =>
 	({
 		ok,
@@ -42,6 +56,7 @@ const jsonResponse = (body: unknown, ok = true) =>
 
 const renderOffer = (
 	reasonId: OptionalCancellationReasonId = 'mma_editorial',
+	productDetail: ProductDetail = supporterPlus(),
 ) => {
 	useSelfServeCancellationStore.getState().clearAll();
 	useSelfServeCancellationStore.setState({
@@ -53,7 +68,7 @@ const renderOffer = (
 		<MemoryRouter initialEntries={['/cancel/support/review']}>
 			<CancellationContext.Provider
 				value={{
-					productDetail: supporterPlus(),
+					productDetail,
 					productType:
 						PRODUCT_TYPES.supporterplus as ProductTypeWithCancellationFlow,
 				}}
@@ -105,6 +120,7 @@ describe('SelfServeCancellationDiscountOffer', () => {
 		expect(
 			screen.getByText('Billing resumes on 10 February 2027'),
 		).toBeInTheDocument();
+		expect(screen.queryByText(/You will pay/)).not.toBeInTheDocument();
 		expect(fetchMock).toHaveBeenCalledWith(
 			'/api/discounts/preview-discount',
 			expect.objectContaining({ method: 'POST' }),
@@ -121,6 +137,30 @@ describe('SelfServeCancellationDiscountOffer', () => {
 			}),
 		).toBeInTheDocument();
 		expect(document.body.textContent).toContain('£7.50/month');
+		expect(
+			screen.getByText(
+				'You will pay £7.50 for the next 3 months then £10/month',
+			),
+		).toBeInTheDocument();
+	});
+
+	it('shows the annual payment line under Redeem your offer', async () => {
+		fetchMock.mockResolvedValue(jsonResponse(annualPercentageOffer));
+		renderOffer('mma_editorial', supporterPlusAnnual());
+
+		expect(
+			await screen.findByRole('heading', {
+				name: '25% off for one year',
+			}),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole('button', { name: 'Redeem your offer' }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				'You will pay £90 for the next 12 months then £120/year',
+			),
+		).toBeInTheDocument();
 	});
 
 	it('continues to cancel when the preview is not eligible', async () => {
