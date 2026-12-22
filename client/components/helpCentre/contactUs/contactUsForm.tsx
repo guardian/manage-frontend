@@ -15,8 +15,6 @@ import type { ContactUsFormPayload } from '../../../../shared/contactUsTypes';
 import {
 	base64FromFile,
 	MAX_FILE_ATTACHMENT_SIZE_KB,
-	VALID_IMAGE_FILE_EXTENSIONS,
-	VALID_IMAGE_FILE_MIME_TYPES,
 } from '../../../../shared/fileUploadUtils';
 import { isEmail } from '../../../../shared/validationUtils';
 import type { Grecaptcha } from '../../../utilities/captcha';
@@ -25,7 +23,6 @@ import { CallCentreEmailAndNumbers } from '../../shared/CallCenterEmailAndNumber
 import { FormError } from '../../shared/FormError';
 import { Input } from '../../shared/Input';
 import { Spinner } from '../../shared/Spinner';
-import { UploadFileInput } from './UploadFileInput';
 
 interface ContactUsFormProps {
 	submitCallback: (payload: ContactUsFormPayload) => Promise<boolean>;
@@ -79,7 +76,7 @@ export const ContactUsForm = (props: ContactUsFormProps) => {
 	const [messageRemainingCharacters, setMessageRemainingCharacters] =
 		useState<number>(2500);
 
-	const [fileAttachment, setFileAttachment] = useState<File | undefined>();
+	const [fileAttachment] = useState<File | undefined>();
 
 	const [status, setStatus] = useState<ContactUsFormStatus>('form');
 
@@ -444,26 +441,6 @@ export const ContactUsForm = (props: ContactUsFormProps) => {
 						{messageRemainingCharacters} characters remaining
 					</span>
 				</label>
-				<UploadFileInput
-					title="Upload image"
-					optional
-					description={`File must be in ${VALID_IMAGE_FILE_EXTENSIONS.join(
-						', ',
-					).replace(/,(?=[^,]*$)/, ' or ')} format and less than 5MB`}
-					allowedFileFormats={VALID_IMAGE_FILE_MIME_TYPES}
-					changeSetState={setFileAttachment}
-					inErrorState={
-						formValidationState.inValidationMode &&
-						!formValidationState.fileAttachment.isValid
-					}
-					errorMessage={
-						formValidationState.fileAttachment.errorMessage
-					}
-					additionalCss={css`
-						margin: ${space[5]}px;
-					`}
-					setFocus={autoFocusField.fileAttachment}
-				/>
 			</fieldset>
 			{status === 'failure' && (
 				<FormError
