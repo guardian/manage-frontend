@@ -58,13 +58,14 @@ describe('Cancel guardian weekly', () => {
 			body: [],
 		}).as('cancelled');
 
-		cy.intercept('GET', 'api/cancellation-date/**', {
+		cy.intercept('POST', '/api/subscriptions/*/preview-cancellation', {
 			statusCode: 200,
-			body: { cancellationEffectiveDate: '2022-02-05' },
-		}).as('get_cancellation_date');
+			body: { type: 'scheduled', accessEndDate: '2022-02-05' },
+		}).as('preview_cancellation');
 
-		cy.intercept('POST', 'api/cancel/**', {
+		cy.intercept('POST', '/api/subscriptions/*/cancel', {
 			statusCode: 200,
+			body: { type: 'scheduled', accessEndDate: '2022-02-05' },
 		}).as('cancel_gw');
 
 		cy.intercept('GET', 'api/holidays/**', {

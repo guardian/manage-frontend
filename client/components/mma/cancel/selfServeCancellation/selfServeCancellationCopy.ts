@@ -168,6 +168,10 @@ export interface SelfServeCancellationSuccessCopy {
 	effectiveOnDate?: (cancellationDate: string) => string;
 	thankYou: (supporterName: string) => string;
 	thankYouBody: string;
+	thankYouBodyLink?: {
+		label: string;
+		href: string;
+	};
 	continueReading: string;
 	continueReadingHref: string;
 	fallbackSupporterName: string;
@@ -341,6 +345,11 @@ const observerSupportParagraph =
 const observerKeepAccess =
 	"You'll keep your newspaper and digital access and all subscription benefits until the end date.";
 
+const observerCoolingOffBody = (subscriptionEndDate?: string) =>
+	`You are within your cooling-off period; If you confirm, your subscription will end on ${
+		subscriptionEndDate ?? 'the end date'
+	}, and you won't be charged again.`;
+
 const observerLastNewspaper = (subscriptionEndDate?: string) =>
 	`You will receive your last newspaper on ${
 		subscriptionEndDate ?? 'your cancellation date'
@@ -513,10 +522,7 @@ const confirmCopyByFamily: Record<
 			title: observerConfirmTitle,
 			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
-			confirmCancellationBody: (subscriptionEndDate) =>
-				`You are within your cooling-off period; If you confirm, your subscription will end on ${
-					subscriptionEndDate ?? 'the end date'
-				}, and you won't be charged again.`,
+			confirmCancellationBody: observerCoolingOffBody,
 			subscriptionEndsOn: () => subscriptionEndsImmediately,
 			subscriptionEndsImmediately,
 			detailParagraphs: (subscriptionEndDate, refundAmount) => [
@@ -531,10 +537,7 @@ const confirmCopyByFamily: Record<
 			title: observerConfirmTitle,
 			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
-			confirmCancellationBody: (subscriptionEndDate) =>
-				`You are within your cooling-off period; If you confirm, your subscription will end on ${
-					subscriptionEndDate ?? 'the end date'
-				}, and you won't be charged again.`,
+			confirmCancellationBody: observerCoolingOffBody,
 			subscriptionEndsOn: () => subscriptionEndsImmediately,
 			subscriptionEndsImmediately,
 			detailParagraphs: (subscriptionEndDate, refundAmount) => [
@@ -568,10 +571,7 @@ const confirmCopyByFamily: Record<
 			title: observerConfirmTitle,
 			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
-			confirmCancellationBody: (subscriptionEndDate) =>
-				`You are within your cooling-off period; If you confirm, your subscription will end on ${
-					subscriptionEndDate ?? 'the end date'
-				}, and you won't be charged again.`,
+			confirmCancellationBody: observerCoolingOffBody,
 			subscriptionEndsOn: () => subscriptionEndsImmediately,
 			subscriptionEndsImmediately,
 			detailParagraphs: (_subscriptionEndDate, refundAmount) => [
@@ -585,10 +585,7 @@ const confirmCopyByFamily: Record<
 			title: observerConfirmTitle,
 			endDatePosition: 'before',
 			supportParagraph: observerSupportParagraph,
-			confirmCancellationBody: (subscriptionEndDate) =>
-				`You are within your cooling-off period; If you confirm, your subscription will end on ${
-					subscriptionEndDate ?? 'the end date'
-				}, and you won't be charged again.`,
+			confirmCancellationBody: observerCoolingOffBody,
 			subscriptionEndsOn: () => subscriptionEndsImmediately,
 			subscriptionEndsImmediately,
 			detailParagraphs: (_subscriptionEndDate, refundAmount) => [
@@ -636,6 +633,10 @@ const observerSuccessCopy = (
 	confirmationEmailTail: '. Please keep it as your record of cancellation.',
 	thankYou: () => 'Thank you for reading The Observer and for your support.',
 	thankYouBody: 'You can resubscribe at any time at observer.co.uk/subscribe',
+	thankYouBodyLink: {
+		label: 'observer.co.uk/subscribe',
+		href: 'https://observer.co.uk/subscribe',
+	},
 	continueReading: 'Keep reading The Observer',
 	continueReadingHref: 'https://observer.co.uk/',
 	fallbackSupporterName: 'supporter',
@@ -702,19 +703,6 @@ export const contactRegionFor = (
 		return 'asiaPacific';
 	}
 	return 'uk';
-};
-
-export const pauseLinksToHolidayStop = (
-	productDetail?: ProductDetail | null,
-): boolean => {
-	if (
-		!productDetail ||
-		getSelfServeCancellationCopyFamily(productDetail) !== 'guardianWeekly'
-	) {
-		return false;
-	}
-	const region = contactRegionFor(productDetail);
-	return region === 'usCanada' || region === 'asiaPacific';
 };
 
 export const reviewVariantFor = (
@@ -948,18 +936,68 @@ const dropsDigitalRefundCopy = (
 	copyClass: SelfServeCancellationCopyClass,
 ): boolean => copyClass === 'allAccessDigital' || copyClass === 'digitalPlus';
 
+const dropsPrintPaymentRefund = (
+	copyClass: SelfServeCancellationCopyClass,
+): boolean =>
+	copyClass === 'homeDelivery' ||
+	copyClass === 'voucher' ||
+	copyClass === 'subscriptionCard' ||
+	copyClass === 'guardianWeekly';
+
+const withoutCoolingOffRefund = (
+	copy: SelfServeCancellationConfirmCopy,
+): SelfServeCancellationConfirmCopy => ({
+	...copy,
+	detailParagraphs: (subscriptionEndDate, refundAmount) =>
+		copy
+			.detailParagraphs(subscriptionEndDate, refundAmount)
+			.filter((paragraph) => paragraph !== coolingOffRefund),
+});
+
+const withoutObserverCoolingOffRefund = (
+	copy: SelfServeCancellationConfirmCopy,
+): SelfServeCancellationConfirmCopy => ({
+	...copy,
+	detailParagraphs: (subscriptionEndDate, refundAmount) =>
+		copy
+			.detailParagraphs(subscriptionEndDate, refundAmount)
+			.filter(
+				(paragraph) =>
+					paragraph !== observerCoolingOffRefund(refundAmount),
+			),
+});
+
+const confirmCopyForPreview = (
+	copyClass: SelfServeCancellationCopyClass,
+	variant: SelfServeCancellationReviewVariant,
+	willRefund: boolean,
+): SelfServeCancellationConfirmCopy => {
+	const copy = confirmCopyByClass[copyClass][variant];
+	if (willRefund || variant === 'soft') {
+		return copy;
+	}
+	if (dropsDigitalRefundCopy(copyClass)) {
+		return immediateDigitalWithoutRefund(copy);
+	}
+	if (dropsPrintPaymentRefund(copyClass) && variant === 'hard') {
+		return withoutCoolingOffRefund(copy);
+	}
+	if (
+		isObserverCopyFamily(copyClass) &&
+		(variant === 'hard' || variant === 'hardWithCredit')
+	) {
+		return withoutObserverCoolingOffRefund(copy);
+	}
+	return copy;
+};
+
 export const getConfirmCopy = (
 	productDetail: ProductDetail | undefined,
 	variant: SelfServeCancellationReviewVariant,
 	willRefund = true,
 ): SelfServeCancellationConfirmCopy => {
 	const copyClass = copyClassFor(productDetail);
-	const copy =
-		dropsDigitalRefundCopy(copyClass) && variant !== 'soft' && !willRefund
-			? immediateDigitalWithoutRefund(
-					confirmCopyByClass[copyClass][variant],
-			  )
-			: confirmCopyByClass[copyClass][variant];
+	const copy = confirmCopyForPreview(copyClass, variant, willRefund);
 	const refundAmount = formatNextPaymentPrice(productDetail);
 	if (
 		!refundAmount ||
@@ -1018,21 +1056,21 @@ export const getSuccessCopy = (
 	mode?: SelfServeCancellationMode,
 	willRefund = true,
 ): SelfServeCancellationSuccessCopy => {
-	const copy = successCopyFor[copyClassFor(productDetail)](
-		productDetail,
-		mode,
-	);
-	if (
-		!dropsDigitalRefundCopy(copyClassFor(productDetail)) ||
-		mode === 'soft' ||
-		willRefund
-	) {
-		return copy;
+	const copyClass = copyClassFor(productDetail);
+	const copy = successCopyFor[copyClass](productDetail, mode);
+	if (dropsDigitalRefundCopy(copyClass) && mode !== 'soft' && !willRefund) {
+		return {
+			...copy,
+			effectiveImmediately: immediateDigitalSuccess,
+		};
 	}
-	return {
-		...copy,
-		effectiveImmediately: immediateDigitalSuccess,
-	};
+	if (isObserverCopyFamily(copyClass) && mode === 'hard' && !willRefund) {
+		return {
+			...copy,
+			followOnParagraphs: undefined,
+		};
+	}
+	return copy;
 };
 
 export const getProgressCopy = (

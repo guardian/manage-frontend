@@ -19,10 +19,10 @@ const withCancellationPreview = <T extends { parameters?: { msw?: unknown } }>(
 	parameters: {
 		...story.parameters,
 		msw: [
+			cancellationPreviewHandler(variant, willRefund),
 			...(Array.isArray(story.parameters?.msw)
 				? story.parameters.msw
 				: []),
-			cancellationPreviewHandler(variant, willRefund),
 		],
 	},
 });

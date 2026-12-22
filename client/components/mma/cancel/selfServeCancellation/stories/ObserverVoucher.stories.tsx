@@ -29,6 +29,10 @@ export const Reasons = reasonsStory(product);
 export const Pause = pauseStory(product);
 export const ReviewSoft = reviewStory(product, 'soft');
 export const ReviewHard = reviewStory(product, 'hard');
-export const ReviewHardWithCredit = reviewStory(product, 'hardWithCredit');
+export const ReviewHardWithCredit = reviewStory(
+	product,
+	'hardWithCredit',
+	true,
+);
 export const ConfirmedSoft = confirmedStory(product, 'soft');
 export const ConfirmedHard = confirmedStory(product, 'hard');
