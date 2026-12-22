@@ -15,7 +15,8 @@ const unitedKingdomCountries = new Set(['united kingdom', 'uk']);
 // timing: cancellation-date, or the shared cancellation preview.
 // All-access digital, Digital Plus, Guardian Ad-Lite, and recurring
 // contributions are live: the self-serve journey, members-data ignored, and
-// the cancellation preview. Print and Guardian Weekly stay on the feature flag.
+// the cancellation preview. Print stays behind the feature flag and Guardian
+// Weekly stays live outside the UK. Both use the cancellation preview too.
 type JourneyRollout = 'flag' | 'live' | 'liveOutsideUk';
 type MembersDataRollout = 'ignore' | 'ignoreOutsideUk';
 type TimingRollout = 'effectiveDate' | 'cancellationPreview';
@@ -48,13 +49,13 @@ const cancellationApiRollout: SelfServeCancellationRollout = {
 const printRollout: SelfServeCancellationRollout = {
 	journey: 'flag',
 	membersDataAllowed: 'ignore',
-	timing: 'effectiveDate',
+	timing: 'cancellationPreview',
 };
 
 const guardianWeeklyRollout: SelfServeCancellationRollout = {
 	journey: 'liveOutsideUk',
 	membersDataAllowed: 'ignoreOutsideUk',
-	timing: 'effectiveDate',
+	timing: 'cancellationPreview',
 };
 
 const hasSelfServeCancellationFlow = (productType: ProductType): boolean =>

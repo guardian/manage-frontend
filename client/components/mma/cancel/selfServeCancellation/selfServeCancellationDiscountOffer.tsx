@@ -147,10 +147,21 @@ const billingResumptionDateCss = css`
 	margin: 0;
 `;
 
+const billingResumptionDatePercentageOfferCss = css`
+	margin-bottom: ${space[6]}px;
+	${from.tablet} {
+		margin-bottom: ${space[5]}px;
+	}
+`;
+
 const offerButtonCss = css`
 	margin: ${space[5]}px 0 ${space[6]}px;
 	width: 100%;
 	justify-content: center;
+`;
+
+const offerButtonSmallBottomMargin = css`
+	margin-bottom: ${space[2]}px;
 `;
 
 const benefitsSubTitleCss = css`
@@ -400,7 +411,11 @@ export const SelfServeCancellationDiscountOffer = () => {
 						</p>
 					)}
 					<Button
-						cssOverrides={offerButtonCss}
+						cssOverrides={
+							offerIsPercentage
+								? [offerButtonCss, offerButtonSmallBottomMargin]
+								: offerButtonCss
+						}
 						onClick={() => {
 							navigate('../offer-review', {
 								state: { ...preview, caseId },
@@ -409,6 +424,20 @@ export const SelfServeCancellationDiscountOffer = () => {
 					>
 						Redeem your offer
 					</Button>
+					{offerIsPercentage && isPaidSubscriptionPlan(mainPlan) && (
+						<p
+							css={[
+								billingResumptionDateCss,
+								billingResumptionDatePercentageOfferCss,
+							]}
+						>
+							You will pay {mainPlan.currency}
+							{formatAmount(preview.discountedPrice)} for the next{' '}
+							{preview.upToPeriods} {offerPeriodType} then{' '}
+							{mainPlan.currency}
+							{humanReadableStrikethroughPrice}/{billingPeriod}
+						</p>
+					)}
 					<p css={benefitsSubTitleCss}>
 						Keep your existing benefits:
 					</p>

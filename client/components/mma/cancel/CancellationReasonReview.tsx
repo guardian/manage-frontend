@@ -563,8 +563,8 @@ const ConfirmCancellationAndReturnRow = (
 	);
 };
 
-// A hard cancellation is effective today. A soft cancellation uses the date
-// from the cancellation-date endpoint, not the next billing date.
+// A hard cancellation is effective today. A soft cancellation uses the
+// preview access end date, not the next billing date.
 const creditCheckDate = (cancellationEffectiveDate: string | null) => {
 	const value = cancellationEffectiveDate?.trim();
 	if (!value || value === 'now') {

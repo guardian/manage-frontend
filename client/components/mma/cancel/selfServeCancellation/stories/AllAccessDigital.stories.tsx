@@ -1,7 +1,10 @@
 import type { Meta } from '@storybook/react';
 import { ReactRouterDecorator } from '@/.storybook/ReactRouterDecorator';
 import { CancellationContainer } from '@/client/components/mma/cancel/CancellationContainer';
-import { supporterPlus } from '@/client/fixtures/productBuilder/testProducts';
+import {
+	supporterPlus,
+	supporterPlusAnnual,
+} from '@/client/fixtures/productBuilder/testProducts';
 import type { DiscountPreviewResponse } from '@/client/utilities/discountPreview';
 import { PRODUCT_TYPES } from '@/shared/productTypes';
 import {
@@ -39,10 +42,10 @@ const withCancellationPreview = <T extends { parameters?: { msw?: unknown } }>(
 	parameters: {
 		...story.parameters,
 		msw: [
+			cancellationPreviewHandler(variant, willRefund),
 			...(Array.isArray(story.parameters?.msw)
 				? story.parameters.msw
 				: []),
-			cancellationPreviewHandler(variant, willRefund),
 		],
 	},
 });
@@ -55,6 +58,21 @@ const percentageOffer: DiscountPreviewResponse = {
 	firstDiscountedPaymentDate: '2026-12-01',
 	nextNonDiscountedPaymentDate: '2027-03-01',
 	nonDiscountedPayments: [{ date: '2027-03-01', amount: 10 }],
+};
+
+const annualProduct = {
+	productType: PRODUCT_TYPES.supporterplus,
+	productDetail: withReader(supporterPlusAnnual(), 'United Kingdom'),
+};
+
+const annualPercentageOffer: DiscountPreviewResponse = {
+	discountedPrice: 90,
+	discountPercentage: 25,
+	upToPeriods: 12,
+	upToPeriodsType: 'month',
+	firstDiscountedPaymentDate: '2026-12-01',
+	nextNonDiscountedPaymentDate: '2027-12-01',
+	nonDiscountedPayments: [{ date: '2027-12-01', amount: 120 }],
 };
 
 export default {
@@ -93,6 +111,14 @@ export const OfferConfirmedPercentage = withCancellationPreview(
 );
 export const PercentageOff = withCancellationPreview(
 	discountOfferStory(product, percentageOffer, 'Discount offer, percentage'),
+	'hard',
+);
+export const AnnualPercentageOff = withCancellationPreview(
+	discountOfferStory(
+		annualProduct,
+		annualPercentageOffer,
+		'Discount offer, annual percentage',
+	),
 	'hard',
 );
 export const ConfirmSoft = withCancellationPreview(

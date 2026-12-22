@@ -96,7 +96,7 @@ const cancellationDate = (variant: ReviewVariant) =>
 	variant === 'soft' ? '2026-06-01' : 'now';
 
 // These stories pin the variant so the soft and hard screens can both be
-// reviewed. Preview products also load timing from cancellation-api.
+// reviewed. The loader also reads timing from the cancellation preview.
 const pinCancellationTiming = (variant: ReviewVariant, willRefund = false) => {
 	useSelfServeCancellationStore.getState().setCancellationTiming({
 		cancellationMode: variant === 'soft' ? 'soft' : 'hard',
@@ -117,12 +117,8 @@ export const cancellationPreviewHandler = (
 		),
 	);
 
-const dateHandler = (variant: ReviewVariant) =>
-	http.get('/api/cancellation-date/**', () =>
-		HttpResponse.json({
-			cancellationEffectiveDate: cancellationDate(variant),
-		}),
-	);
+const previewVariant = (variant: ReviewVariant): 'soft' | 'hard' =>
+	variant === 'soft' ? 'soft' : 'hard';
 
 const containerParameters = ({
 	productType,
@@ -143,7 +139,7 @@ export const reasonsStory = (
 		return <CancellationReasonSelection />;
 	},
 	parameters: {
-		msw: [dateHandler('soft')],
+		msw: [cancellationPreviewHandler('soft')],
 		...containerParameters(product),
 	},
 });
@@ -160,7 +156,7 @@ export const pauseStory = (
 	},
 	parameters: {
 		msw: [
-			dateHandler('soft'),
+			cancellationPreviewHandler('soft'),
 			http.post('/api/case', () => HttpResponse.json({ id: 'caseId' })),
 			http.get('/api/holidays/**', () =>
 				HttpResponse.json({ publicationsToRefund: [] }),
@@ -186,7 +182,7 @@ export const discountOfferStory = (
 	},
 	parameters: {
 		msw: [
-			dateHandler('hard'),
+			cancellationPreviewHandler('hard'),
 			http.post('/api/case', () => HttpResponse.json({ id: 'caseId' })),
 			http.post('/api/discounts/preview-discount', () =>
 				HttpResponse.json(preview),
@@ -300,7 +296,7 @@ export const reviewStory = (
 		return <ConfirmCancellation />;
 	},
 	parameters: {
-		msw: [dateHandler(variant)],
+		msw: [cancellationPreviewHandler(previewVariant(variant), willRefund)],
 		...containerParameters(product),
 	},
 });
@@ -321,7 +317,7 @@ export const confirmedStory = (
 	},
 	parameters: {
 		msw: [
-			dateHandler(mode),
+			cancellationPreviewHandler(mode, willRefund),
 			http.patch('/api/case/**', () =>
 				HttpResponse.json({ id: 'caseId' }),
 			),
@@ -362,7 +358,7 @@ export const escalatedStory = (
 	},
 	parameters: {
 		msw: [
-			dateHandler('hard'),
+			cancellationPreviewHandler('hard'),
 			http.patch('/api/case/**', () =>
 				HttpResponse.json({ id: 'caseId' }),
 			),
