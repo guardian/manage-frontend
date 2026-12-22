@@ -92,12 +92,6 @@ describe('Contact Us Form Tests', () => {
 			cy.findByLabelText(/^Email address/).should('be.visible');
 			cy.findByLabelText('Subject of enquiry').should('be.visible');
 			cy.contains('2500 characters remaining').should('be.visible');
-			it('should display file upload section', () => {
-				cy.contains('Upload image').should('be.visible');
-				cy.contains(
-					'File must be in .png, .jpeg, .jpg, .gif or  .pdf format and less than 5MB',
-				).should('be.visible');
-			});
 		});
 	});
 
