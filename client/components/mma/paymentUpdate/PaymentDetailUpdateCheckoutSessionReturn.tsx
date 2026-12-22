@@ -51,7 +51,7 @@ export const PaymentDetailUpdateCheckoutSessionReturn = () => {
 	const obtainCheckoutSessionDetails = useCallback(
 		async (id: string): Promise<StripeCheckoutSession> => {
 			const checkoutSessionResponse = await fetch(
-				`/api/payment/checkout-session/${id}`,
+				`/api/payment/checkout-session/${encodeURIComponent(id)}`,
 				{
 					method: 'GET',
 					credentials: 'include',

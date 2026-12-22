@@ -46,6 +46,7 @@ export const stripeCreateCheckoutSessionHandler = async (
 
 			const httpMethod = 'POST';
 			const outgoingURL = 'https://api.stripe.com/v1/checkout/sessions';
+			const identityId = response.locals.identity?.userId || '';
 			const requestBody = new URLSearchParams({
 				mode: 'setup',
 				success_url: `https://manage.${conf.DOMAIN}/payment/${clientRequestBody.productTypeUrlPart}/checkout-session-return?id={CHECKOUT_SESSION_ID}&paymentMethodType=${clientRequestBody.paymentMethodType}&subscriptionId=${clientRequestBody.subscriptionId}`,
@@ -55,6 +56,9 @@ export const stripeCreateCheckoutSessionHandler = async (
 				 * https://docs.stripe.com/api/checkout/sessions/create?lang=php#create_checkout_session-customer_email
 				 */
 				customer_email: response.locals.identity?.email || '',
+				client_reference_id: identityId,
+				'metadata[identityId]': identityId,
+				'metadata[subscriptionId]': clientRequestBody.subscriptionId,
 			}).toString();
 
 			// tslint:disable-next-line:no-object-mutation

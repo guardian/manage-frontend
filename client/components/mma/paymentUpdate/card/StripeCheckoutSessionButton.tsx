@@ -34,9 +34,11 @@ export interface StripeCheckoutSession {
 	 */
 	setup_intent?: {
 		/**
-		 * https://docs.stripe.com/api/payment_methods/object
+		 * Fields required from https://docs.stripe.com/api/payment_methods/object
 		 */
-		payment_method?: PaymentMethod;
+		payment_method?: Pick<PaymentMethod, 'id' | 'type'> & {
+			card?: Pick<NonNullable<PaymentMethod['card']>, 'brand' | 'last4'>;
+		};
 	};
 }
 
